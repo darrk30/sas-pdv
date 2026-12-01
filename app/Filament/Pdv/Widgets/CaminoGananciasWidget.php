@@ -5,7 +5,7 @@ namespace App\Filament\Pdv\Widgets;
 use App\Enums\EstadoGasto;
 use App\Enums\EstadoVenta;
 use App\Enums\FrecuenciaGasto;
-use App\Models\Compra;
+use App\Models\CompraPago;
 use App\Models\GastoFijo;
 use App\Models\Gasto;
 use App\Models\Venta;
@@ -58,11 +58,12 @@ class CaminoGananciasWidget extends Widget
             fn ($g) => $g->frecuencia->montoEnPeriodo((float) $g->monto, FrecuenciaGasto::Mensual)
         );
 
-        // Compras confirmadas del mes (cada compra es un gasto)
-        $comprasDelMes = (float) Compra::where('empresa_id', $empresaId)
+        // Solo los pagos efectivamente realizados en compras confirmadas del mes
+        $comprasDelMes = (float) CompraPago::whereHas('compra', fn ($q) => $q
+            ->where('empresa_id', $empresaId)
             ->where('estado', 'confirmado')
             ->whereBetween('fecha_compra', [$inicio, $fin])
-            ->sum('total');
+        )->sum('monto');
 
         $meta       = $totalFijosMensual + $gastosVariables + $comprasDelMes;
         $diferencia = $totalNeto - $meta;
