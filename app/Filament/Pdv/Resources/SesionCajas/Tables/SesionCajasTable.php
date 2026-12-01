@@ -3,7 +3,10 @@
 namespace App\Filament\Pdv\Resources\SesionCajas\Tables;
 
 use App\Enums\EstadoSesion;
+use App\Filament\Pdv\Resources\SesionCajas\SesionCajaResource;
+use App\Models\SesionCaja;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -76,23 +79,30 @@ class SesionCajasTable
             ->recordActions([
                 EditAction::make()
                     ->label('Cerrar')
-                    ->hidden(fn($record) => ! $record->estaAbierta()),
+                    ->hidden(fn(SesionCaja $record) => ! $record->estaAbierta()),
 
-                Action::make('arqueo_a4')
-                    ->label('A4')
-                    ->icon('heroicon-o-document-arrow-down')
-                    ->color('indigo')
-                    ->url(fn($record) => route('pdv.arqueo-caja.pdf', $record->id) . '?formato=a4')
-                    ->openUrlInNewTab()
-                    ->hidden(fn($record) => $record->estaAbierta()),
+                ActionGroup::make([
+                    Action::make('arqueo_a4')
+                        ->label('Reporte A4')
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->color('indigo')
+                        ->url(fn(SesionCaja $record) => route('pdv.arqueo-caja.pdf', $record->id) . '?formato=a4')
+                        ->openUrlInNewTab(),
 
-                Action::make('arqueo_ticket')
-                    ->label('Ticket')
-                    ->icon('heroicon-o-printer')
-                    ->color('gray')
-                    ->url(fn($record) => route('pdv.arqueo-caja.pdf', $record->id) . '?formato=ticket')
-                    ->openUrlInNewTab()
-                    ->hidden(fn($record) => $record->estaAbierta()),
+                    Action::make('arqueo_ticket')
+                        ->label('Reporte Ticket')
+                        ->icon('heroicon-o-printer')
+                        ->color('gray')
+                        ->url(fn(SesionCaja $record) => route('pdv.arqueo-caja.pdf', $record->id) . '?formato=ticket')
+                        ->openUrlInNewTab(),
+
+                    Action::make('editar_sesion')
+                        ->label('Editar sesión')
+                        ->icon('heroicon-o-pencil-square')
+                        ->color('warning')
+                        ->url(fn(SesionCaja $record) => SesionCajaResource::getUrl('edit', ['record' => $record]))
+                        ->visible(fn(SesionCaja $record) => auth()->user()?->can('sesiones.editar_cerradas') ?? false),
+                ])->hidden(fn(SesionCaja $record) => $record->estaAbierta()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

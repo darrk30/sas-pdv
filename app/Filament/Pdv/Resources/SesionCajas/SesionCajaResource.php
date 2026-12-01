@@ -43,7 +43,13 @@ class SesionCajaResource extends Resource
 
     public static function canAccess(): bool              { return Filament::getTenant()->tieneModulo('sesion_cajas') && (auth()->user()?->can('sesiones.ver') ?? false); }
     public static function canCreate(): bool              { return auth()->user()?->can('sesiones.ver') ?? false; }
-    public static function canEdit(Model $record): bool   { return auth()->user()?->can('sesiones.ver') ?? false; }
+    public static function canEdit(Model $record): bool {
+        /** @var \App\Models\SesionCaja $record */
+        if ($record->estaAbierta()) {
+            return auth()->user()?->can('sesiones.ver') ?? false;
+        }
+        return auth()->user()?->can('sesiones.editar_cerradas') ?? false;
+    }
     public static function canDelete(Model $record): bool { return auth()->user()?->can('sesiones.eliminar') ?? false; }
 
     public static function form(Schema $schema): Schema

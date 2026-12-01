@@ -20,6 +20,9 @@ class EditSesionCaja extends EditRecord
 {
     protected static string $resource = SesionCajaResource::class;
 
+    // true cuando se está corrigiendo una sesión ya cerrada (no en el flujo de cierre)
+    protected bool $editandoCerrada = false;
+
     public function mount(int|string $record): void
     {
         // Cargar el modelo para sincronizar pagos ANTES de que parent::mount()
@@ -28,20 +31,22 @@ class EditSesionCaja extends EditRecord
 
         if ($sesion?->estaAbierta()) {
             $this->sincronizarPagosSistema($sesion);
+        } else {
+            // Sesión cerrada: solo permitir si tiene el permiso
+            if (! auth()->user()?->can('sesiones.editar_cerradas')) {
+                Notification::make()
+                    ->warning()
+                    ->title('Esta sesión ya está cerrada')
+                    ->body('No se puede modificar una sesión cerrada.')
+                    ->send();
+
+                $this->redirect(static::getResource()::getUrl('index'));
+                return;
+            }
+            $this->editandoCerrada = true;
         }
 
         parent::mount($record);
-
-        // Redirigir si la sesión ya estaba cerrada
-        if (! $this->record->estaAbierta()) {
-            Notification::make()
-                ->warning()
-                ->title('Esta sesión ya está cerrada')
-                ->body('No se puede modificar una sesión cerrada.')
-                ->send();
-
-            $this->redirect(static::getResource()::getUrl('index'));
-        }
     }
 
     public function form(Schema $schema): Schema
@@ -65,8 +70,12 @@ class EditSesionCaja extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['estado']       = EstadoSesion::Cerrada->value;
-        $data['fecha_cierre'] = now();
+        if (! $this->editandoCerrada) {
+            // Flujo normal de cierre: marcar como cerrada
+            $data['estado']       = EstadoSesion::Cerrada->value;
+            $data['fecha_cierre'] = now();
+        }
+        // Editando sesión ya cerrada: no tocar estado ni fecha_cierre
 
         return $data;
     }
@@ -100,7 +109,9 @@ class EditSesionCaja extends EditRecord
 
     protected function getSavedNotificationTitle(): ?string
     {
-        return 'Sesión cerrada correctamente';
+        return $this->editandoCerrada
+            ? 'Sesión actualizada correctamente'
+            : 'Sesión cerrada correctamente';
     }
 
     protected function getRedirectUrl(): string

@@ -166,6 +166,14 @@ class EditCompra extends EditRecord
     protected function afterSave(): void
     {
         $record      = $this->getRecord()->refresh();
+
+        // Si volvió a pendiente, eliminar todos los pagos registrados
+        $estadoPago = $record->estado_pago instanceof \BackedEnum
+            ? $record->estado_pago->value
+            : (string) $record->estado_pago;
+        if ($estadoPago === 'pendiente') {
+            $record->pagos()->delete();
+        }
         $estadoViejo = $this->snapshotEstado;
         $estadoNuevo = $record->estado_despacho;
         $service     = app(InventarioCoreService::class);

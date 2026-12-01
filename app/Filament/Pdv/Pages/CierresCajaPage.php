@@ -4,12 +4,14 @@ namespace App\Filament\Pdv\Pages;
 
 use App\Enums\EstadoSesion;
 use App\Filament\Pdv\Concerns\HasFullWidthPage;
+use App\Filament\Pdv\Resources\SesionCajas\SesionCajaResource;
 use App\Models\SesionCaja;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -136,12 +138,20 @@ class CierresCajaPage extends Page implements HasTable
                     }),
             ])
             ->recordActions([
-                Action::make('ver_reporte')
-                    ->label('Ver reporte')
-                    ->icon('heroicon-o-chart-bar-square')
-                    ->color('primary')
-                    ->url(fn(SesionCaja $record) => ReporteSesionPage::getUrl() . '?sesionId=' . $record->id)
-                    ->hidden(fn(SesionCaja $record) => $record->estaAbierta()),
+                ActionGroup::make([
+                    Action::make('ver_reporte')
+                        ->label('Ver reporte')
+                        ->icon('heroicon-o-chart-bar-square')
+                        ->color('primary')
+                        ->url(fn(SesionCaja $record) => ReporteSesionPage::getUrl() . '?sesionId=' . $record->id),
+
+                    Action::make('editar_sesion')
+                        ->label('Editar sesión')
+                        ->icon('heroicon-o-pencil-square')
+                        ->color('warning')
+                        ->url(fn(SesionCaja $record) => SesionCajaResource::getUrl('edit', ['record' => $record]))
+                        ->visible(fn(SesionCaja $record) => auth()->user()?->can('sesiones.editar_cerradas') ?? false),
+                ]),
             ])
             ->defaultSort('fecha_apertura', 'desc')
             ->striped()

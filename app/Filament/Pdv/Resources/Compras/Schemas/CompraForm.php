@@ -392,6 +392,7 @@ class CompraForm
                             ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
                                 $value = $state instanceof \BackedEnum ? $state->value : $state;
                                 if (! in_array($value, [EstadoPago::Pagado->value, EstadoPago::Parcial->value])) {
+                                    $set('pagos', []);
                                     return;
                                 }
                                 if (! empty($get('pagos'))) {
