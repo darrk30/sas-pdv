@@ -68,6 +68,7 @@ class EditarVentaPage extends Page
     public bool   $guardando           = false;
     public bool   $mostrarConfirmacion = false;
     public string $mensajeConfirmacion = '';
+    public string $returnTo            = '';
 
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -87,20 +88,37 @@ class EditarVentaPage extends Page
 
     public function getBreadcrumbs(): array
     {
+        if ($this->returnTo === 'reporte_ventas') {
+            return [
+                ReporteVentasPage::getUrl(tenant: Filament::getTenant()) => 'Reporte de Ventas',
+                '#' => 'Editar',
+            ];
+        }
+
         return [
             VentasSesionPage::getUrl(tenant: Filament::getTenant()) => 'Ventas del Turno',
             '#' => 'Editar',
         ];
     }
 
+    private function getReturnUrl(): string
+    {
+        if ($this->returnTo === 'reporte_ventas') {
+            return ReporteVentasPage::getUrl(tenant: Filament::getTenant());
+        }
+
+        return VentasSesionPage::getUrl(tenant: Filament::getTenant());
+    }
+
     // ── Mount ─────────────────────────────────────────────────────────────────
 
     public function mount(): void
     {
-        $ventaId = (int) request()->query('venta_id', 0);
+        $ventaId        = (int) request()->query('venta_id', 0);
+        $this->returnTo = request()->query('return_to', '');
 
         if (! $ventaId) {
-            $this->redirect(VentasSesionPage::getUrl(tenant: Filament::getTenant()));
+            $this->redirect($this->getReturnUrl());
             return;
         }
 
@@ -112,7 +130,7 @@ class EditarVentaPage extends Page
 
         if (! $venta || $venta->estaAnulada()) {
             Notification::make()->title('Venta no encontrada o anulada')->danger()->send();
-            $this->redirect(VentasSesionPage::getUrl(tenant: Filament::getTenant()));
+            $this->redirect($this->getReturnUrl());
             return;
         }
 
@@ -128,7 +146,7 @@ class EditarVentaPage extends Page
 
         if (! in_array($estadoSunatVal, $estadosEditables)) {
             Notification::make()->title('Esta venta ya fue enviada a SUNAT y no se puede editar')->warning()->send();
-            $this->redirect(VentasSesionPage::getUrl(tenant: Filament::getTenant()));
+            $this->redirect($this->getReturnUrl());
             return;
         }
 
@@ -632,7 +650,7 @@ class EditarVentaPage extends Page
             $this->emitirFeSiCorresponde($ventaActualizada);
 
             Notification::make()->title('Venta actualizada correctamente')->success()->send();
-            $this->redirect(VentasSesionPage::getUrl(tenant: Filament::getTenant()));
+            $this->redirect($this->getReturnUrl());
         } catch (\RuntimeException $e) {
             Notification::make()->title('Error al guardar')->body($e->getMessage())->danger()->send();
         } finally {
@@ -740,6 +758,6 @@ class EditarVentaPage extends Page
 
     public function cancelar(): void
     {
-        $this->redirect(VentasSesionPage::getUrl(tenant: Filament::getTenant()));
+        $this->redirect($this->getReturnUrl());
     }
 }

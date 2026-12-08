@@ -9,6 +9,7 @@ use App\Jobs\GenerarReporteJob;
 use App\Models\ReporteDescarga;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -267,7 +268,7 @@ class ReporteGananciasPage extends Page implements HasTable
     {
         return $table
             ->query(fn(): Builder => (clone $this->baseQuery())
-                ->with(['serie', 'vendedor:id,name'])
+                ->with(['serie', 'vendedor:id,name', 'pagos.metodoPago'])
                 ->selectRaw('ventas.*')
             )
             ->defaultSort('created_at', 'desc')
@@ -423,6 +424,24 @@ class ReporteGananciasPage extends Page implements HasTable
                     ->alignEnd()
                     ->toggleable(isToggledHiddenByDefault: false),
 
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    Action::make('ver')
+                        ->label('Ver detalle')
+                        ->icon('heroicon-o-eye')
+                        ->modalHeading(fn (Venta $record): string =>
+                            ($record->serie?->serie ?? '—') . '-' . str_pad((string) $record->correlativo, 8, '0', STR_PAD_LEFT)
+                        )
+                        ->modalContent(fn (Venta $record) => view(
+                            'filament.pdv.components.venta-detalle-modal',
+                            [
+                                'venta'         => $record->load(['serie', 'detalles.producto:id,codigo_interno', 'pagos.metodoPago']),
+                                'mostrarCostos' => true,
+                            ]
+                        ))
+                        ->modalFooterActions([]),
+                ]),
             ])
             ->recordClasses(fn (Venta $r): string => (float) $r->saldo_pendiente > 0 ? 'bg-red-50 dark:bg-red-950/20' : '')
             ->paginated([25, 50, 100])

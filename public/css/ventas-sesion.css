@@ -1600,7 +1600,7 @@ html.dark .vs-card--amber .vs-card__value { color: #fef3c7; }
 .dark .vs-conv-igv-row--total { border-color: #374151; color: #f9fafb; }
 
 /* ── Venta Detalle Modal (vd-*) ───────────────────────────────────────────── */
-.vd-root { display: flex; flex-direction: column; gap: .875rem; padding-bottom: .5rem; font-size: .875rem; }
+.vd-root { display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; padding-bottom: .5rem; font-size: .875rem; }
 
 .vd-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem; }
 .vd-fecha { color: #6b7280; font-size: .8rem; }
@@ -1623,9 +1623,17 @@ html.dark .vs-card--amber .vs-card__value { color: #fef3c7; }
 .vd-table thead tr { background: #f9fafb; }
 .vd-table th { padding: .45rem .75rem; text-align: left; font-weight: 600; color: #6b7280; white-space: nowrap; }
 .vd-table td { padding: .45rem .75rem; color: #374151; border-top: 1px solid #f3f4f6; }
+/* sticky primera columna */
+.vd-table th:first-child,
+.vd-table td:first-child { position: sticky; left: 0; z-index: 1; background: #f9fafb; }
+.vd-table td:first-child { background: #fff; }
+.vd-table tr:hover td:first-child { background: #f9fafb; }
+.vd-table tfoot td:first-child { background: #fff; }
 .vd-ta-r { text-align: right; font-variant-numeric: tabular-nums; }
+.vd-ta-c { text-align: center; font-variant-numeric: tabular-nums; }
 .vd-bold { font-weight: 600; color: #111827; }
 .vd-cortesia { background: #fffbeb; }
+.vd-cortesia td:first-child { background: #fffbeb; }
 .vd-cortesia-tag { margin-left: .25rem; font-size: .68rem; color: #d97706; font-weight: 500; }
 
 .vd-totales { border: 1px solid #e5e7eb; border-radius: .5rem; background: #f9fafb; padding: .625rem .875rem; display: flex; flex-direction: column; gap: .15rem; }
@@ -1653,8 +1661,14 @@ html.dark .vs-card--amber .vs-card__value { color: #fef3c7; }
 .dark .vd-table thead tr { background: #1f2937; }
 .dark .vd-table th { color: #9ca3af; }
 .dark .vd-table td { color: #d1d5db; border-top-color: #1f2937; }
+/* sticky primera columna — dark */
+.dark .vd-table th:first-child { background: #1f2937; }
+.dark .vd-table td:first-child { background: #111827; }
+.dark .vd-table tr:hover td:first-child { background: #1f2937; }
+.dark .vd-table tfoot td:first-child { background: #111827; }
 .dark .vd-bold { color: #f9fafb; }
 .dark .vd-cortesia { background: #1c1408; }
+.dark .vd-cortesia td:first-child { background: #1c1408; }
 .dark .vd-totales { background: #1f2937; border-color: #374151; }
 .dark .vd-total-fila { color: #9ca3af; }
 .dark .vd-total-fila--grande { color: #f9fafb; border-top-color: #374151; }

@@ -58,7 +58,12 @@
     @endif
 
     {{-- Ítems --}}
-    @php $esTicket = in_array($venta->serie?->tipo?->value ?? '', ['ticket', 'sin_comprobante']); @endphp
+    @php
+        $esTicket      = in_array($venta->serie?->tipo?->value ?? '', ['ticket', 'sin_comprobante']);
+        $mostrarCostos = $mostrarCostos ?? false;
+        $costoTotalItems  = 0;
+        $precioTotalItems = 0;
+    @endphp
 
     <p class="vd-section-label">Ítems</p>
     <div class="vd-table-wrap">
@@ -66,13 +71,28 @@
             <thead>
                 <tr>
                     <th>Descripción</th>
-                    <th style="text-align:center">Cant.</th>
-                    <th style="text-align:center">P. Unit.</th>
-                    <th style="text-align:center">Total</th>
+                    <th class="vd-ta-c">Cant.</th>
+                    @if($mostrarCostos)
+                    <th class="vd-ta-c" style="color:#ef4444">C. Unit.</th>
+                    @endif
+                    <th class="vd-ta-c">P. Unit.</th>
+                    @if($mostrarCostos)
+                    <th class="vd-ta-c" style="color:#ef4444">C. Total</th>
+                    @endif
+                    <th class="vd-ta-c">{{ $mostrarCostos ? 'P. Total' : 'Total' }}</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($venta->detalles as $d)
+                @php
+                    $costoUnit  = (float) ($d->costo_unitario ?? 0);
+                    $costoTotal = (float) ($d->costo_total ?? $costoUnit * (float) $d->cantidad);
+                    $cant       = (float) $d->cantidad;
+                    $cantStr    = rtrim(rtrim(number_format($cant, 3), '0'), '.');
+                    $unidad     = $d->unidad ?? '';
+                    $costoTotalItems  += $costoTotal;
+                    $precioTotalItems += (float) $d->total;
+                @endphp
                 <tr class="{{ $d->precio_unitario == 0 ? 'vd-cortesia' : '' }}">
                     <td>
                         {{ $d->descripcion }}
@@ -83,12 +103,32 @@
                             <div style="font-size:.72rem;color:#9ca3af;margin-top:.1rem">{{ $d->producto->codigo_interno }}</div>
                         @endif
                     </td>
-                    <td style="text-align:center">{{ number_format($d->cantidad, 0) }}</td>
-                    <td style="text-align:center">S/ {{ fmt_precio($d->precio_unitario) }}</td>
-                    <td style="text-align:center;font-weight:600">S/ {{ fmt_precio($d->total) }}</td>
+                    <td class="vd-ta-c" style="white-space:nowrap">
+                        {{ $cantStr }}
+                        @if($unidad)<span style="font-size:.72rem;color:#9ca3af;margin-left:.2rem">{{ $unidad }}</span>@endif
+                    </td>
+                    @if($mostrarCostos)
+                    <td class="vd-ta-c" style="color:#ef4444">S/ {{ fmt_precio($costoUnit) }}</td>
+                    @endif
+                    <td class="vd-ta-c">S/ {{ fmt_precio($d->precio_unitario) }}</td>
+                    @if($mostrarCostos)
+                    <td class="vd-ta-c" style="color:#ef4444;font-weight:600">S/ {{ fmt_precio($costoTotal) }}</td>
+                    @endif
+                    <td class="vd-ta-c vd-bold">S/ {{ fmt_precio($d->total) }}</td>
                 </tr>
                 @endforeach
             </tbody>
+            @if($mostrarCostos)
+            <tfoot>
+                <tr style="border-top:2px solid #e5e7eb">
+                    <td colspan="2" style="padding-top:.5rem;color:#6b7280;font-size:.8rem;font-weight:600">Totales</td>
+                    <td class="vd-ta-c" style="color:#ef4444;font-weight:600;padding-top:.5rem"></td>
+                    <td style="padding-top:.5rem"></td>
+                    <td class="vd-ta-c" style="color:#ef4444;font-weight:700;padding-top:.5rem">S/ {{ fmt_precio($costoTotalItems) }}</td>
+                    <td class="vd-ta-c vd-bold" style="padding-top:.5rem">S/ {{ fmt_precio($precioTotalItems) }}</td>
+                </tr>
+            </tfoot>
+            @endif
         </table>
     </div>
 
