@@ -726,6 +726,9 @@ class VentaService
                     ->where('transaccionable_id', $venta->id)
                     ->delete();
 
+                // Usar sesión abierta del usuario si existe; si no, mantener la sesión original
+                $sesionCajaId = $sesionCaja?->id ?? $venta->sesion_caja_id;
+
                 $pagosContado = array_values(array_filter($pagos, fn ($p) => ($p['condicion_pago'] ?? 'contado') !== 'credito'));
                 $pagosCredito = array_values(array_filter($pagos, fn ($p) => ($p['condicion_pago'] ?? 'contado') === 'credito'));
 
@@ -738,15 +741,15 @@ class VentaService
                 foreach ($pagosContado as $pago) {
                     VentaPago::create([
                         'venta_id'       => $venta->id,
-                        'sesion_caja_id' => $sesionCaja?->id ?? $venta->sesion_caja_id,
+                        'sesion_caja_id' => $sesionCajaId,
                         'metodo_pago_id' => $pago['metodo_pago_id'],
                         'monto'          => $pago['monto'],
                         'referencia'     => $pago['referencia'] ?: null,
                     ]);
-                    if ($sesionCaja) {
+                    if ($sesionCajaId) {
                         Transaccion::create([
                             'empresa_id'           => $empresaId,
-                            'sesion_caja_id'       => $sesionCaja->id,
+                            'sesion_caja_id'       => $sesionCajaId,
                             'transaccionable_type' => Venta::class,
                             'transaccionable_id'   => $venta->id,
                             'tipo'                 => TipoMovimiento::Ingreso,
@@ -761,15 +764,15 @@ class VentaService
                 foreach ($pagosCredito as $pago) {
                     VentaPago::create([
                         'venta_id'       => $venta->id,
-                        'sesion_caja_id' => $sesionCaja?->id ?? $venta->sesion_caja_id,
+                        'sesion_caja_id' => $sesionCajaId,
                         'metodo_pago_id' => $pago['metodo_pago_id'],
                         'monto'          => $pago['monto'],
                         'referencia'     => $pago['referencia'] ?: null,
                     ]);
-                    if ($sesionCaja) {
+                    if ($sesionCajaId) {
                         Transaccion::create([
                             'empresa_id'           => $empresaId,
-                            'sesion_caja_id'       => $sesionCaja->id,
+                            'sesion_caja_id'       => $sesionCajaId,
                             'transaccionable_type' => Venta::class,
                             'transaccionable_id'   => $venta->id,
                             'tipo'                 => TipoMovimiento::Ingreso,

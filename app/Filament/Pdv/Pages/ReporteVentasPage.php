@@ -290,7 +290,7 @@ class ReporteVentasPage extends Page implements HasForms, HasTable
         return $table
             ->query(function (): Builder {
                 $q = Venta::where('empresa_id', Filament::getTenant()->id)
-                    ->with(['serie', 'pagos.metodoPago', 'cupon'])
+                    ->with(['serie', 'pagos.metodoPago', 'cupon', 'sesionCaja'])
                     ->addSelect([
                         'ventas.*',
                         'cupon_codigo_orden' => \App\Models\Orden::select('cupones.codigo')
@@ -459,9 +459,96 @@ class ReporteVentasPage extends Page implements HasForms, HasTable
                         )
                         ->modalContent(fn(Venta $record) => view(
                             'filament.pdv.components.venta-detalle-modal',
-                            ['venta' => $record->load(['serie', 'detalles.producto:id,codigo_interno', 'pagos.metodoPago'])]
+                            [
+                                'venta'         => $record->load(['serie', 'detalles.producto:id,codigo_interno', 'pagos.metodoPago']),
+                                'mostrarCostos' => true,
+                            ]
                         ))
                         ->modalFooterActions([]),
+
+                    // Sesión abierta → ir directo sin confirmación
+                    Action::make('editar')
+                        ->label('Editar venta')
+                        ->icon('heroicon-o-pencil-square')
+                        ->color('warning')
+                        ->visible(fn(Venta $record): bool =>
+                            ! $record->estaAnulada()
+                            && in_array(
+                                $record->estado_sunat instanceof \App\Enums\EstadoSunat
+                                    ? $record->estado_sunat->value
+                                    : (string) $record->estado_sunat,
+                                [\App\Enums\EstadoSunat::NoAplica->value, \App\Enums\EstadoSunat::PorEnviar->value, \App\Enums\EstadoSunat::Error->value]
+                            )
+                            && ($record->sesionCaja?->estaAbierta() ?? false)
+                        )
+                        ->url(fn(Venta $record) => EditarVentaPage::getUrl(tenant: Filament::getTenant()) . '?venta_id=' . $record->id . '&return_to=reporte_ventas'),
+
+                    // Sesión cerrada → modal con credenciales de administrador
+                    Action::make('editar_autorizado')
+                        ->label('Editar venta')
+                        ->icon('heroicon-o-pencil-square')
+                        ->color('warning')
+                        ->visible(fn(Venta $record): bool =>
+                            ! $record->estaAnulada()
+                            && in_array(
+                                $record->estado_sunat instanceof \App\Enums\EstadoSunat
+                                    ? $record->estado_sunat->value
+                                    : (string) $record->estado_sunat,
+                                [\App\Enums\EstadoSunat::NoAplica->value, \App\Enums\EstadoSunat::PorEnviar->value, \App\Enums\EstadoSunat::Error->value]
+                            )
+                            && ! ($record->sesionCaja?->estaAbierta() ?? false)
+                        )
+                        ->modalHeading('Autorización requerida')
+                        ->modalDescription('Esta venta pertenece a una sesión de caja cerrada. Se requiere autorización de un administrador para editarla.')
+                        ->form([
+                            TextInput::make('admin_email')
+                                ->label('Correo del administrador')
+                                ->email()
+                                ->required(),
+                            TextInput::make('admin_password')
+                                ->label('Contraseña')
+                                ->password()
+                                ->required(),
+                        ])
+                        ->modalSubmitActionLabel('Verificar y editar')
+                        ->action(function (Venta $record, array $data, \Filament\Actions\Action $action) {
+                            $empresaId = Filament::getTenant()->id;
+
+                            $adminUser = \App\Models\User::whereHas('empresas', fn ($q) => $q->where('empresas.id', $empresaId))
+                                ->where('email', $data['admin_email'])
+                                ->first();
+
+                            if (! $adminUser || ! \Illuminate\Support\Facades\Hash::check($data['admin_password'], $adminUser->password)) {
+                                Notification::make()
+                                    ->title('Credenciales incorrectas')
+                                    ->body('El correo o la contraseña son incorrectos.')
+                                    ->danger()
+                                    ->send();
+                                $action->halt();
+                                return;
+                            }
+
+                            $esAdmin = $adminUser->roles()
+                                ->where('roles.name', 'Administrador')
+                                ->where('roles.empresa_id', $empresaId)
+                                ->exists()
+                                || $adminUser->roles()
+                                ->where('roles.name', 'Super Administrador')
+                                ->whereNull('roles.empresa_id')
+                                ->exists();
+
+                            if (! $esAdmin) {
+                                Notification::make()
+                                    ->title('Acceso denegado')
+                                    ->body('El usuario no tiene el rol de Administrador.')
+                                    ->danger()
+                                    ->send();
+                                $action->halt();
+                                return;
+                            }
+
+                            return redirect(EditarVentaPage::getUrl(tenant: Filament::getTenant()) . '?venta_id=' . $record->id . '&return_to=reporte_ventas');
+                        }),
 
                     $this->buildImprimirTicketAction(),
 
