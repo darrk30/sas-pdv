@@ -190,14 +190,13 @@ class ReporteBalancePage extends Page implements HasForms
             ->when($this->filtroUsuario, fn ($q) => $q->where('user_id', $this->filtroUsuario))
             ->sum('monto');
 
-        // Compras confirmadas del período — incluye pagado y parcial (ambos son egresos reales)
+        // Compras confirmadas del período — filtra por fecha del pago, no de la compra
         $compras = (float) DB::table('compra_pagos')
             ->join('compras', 'compras.id', '=', 'compra_pagos.compra_id')
             ->where('compras.empresa_id', $empresaId)
             ->where('compras.estado', 'confirmado')
-            ->whereIn('compras.estado_pago', ['pagado', 'parcial'])
-            ->where('compras.created_at', '>=', $desde)
-            ->where('compras.created_at', '<=', $hasta . ' 23:59:59')
+            ->where('compra_pagos.created_at', '>=', $desde)
+            ->where('compra_pagos.created_at', '<=', $hasta . ' 23:59:59')
             ->when($this->filtroUsuario, fn ($q) => $q->where('compras.user_id', $this->filtroUsuario))
             ->sum('compra_pagos.monto');
 
@@ -281,15 +280,14 @@ class ReporteBalancePage extends Page implements HasForms
             ->groupBy('metodo_pago_id')
             ->pluck('total', 'metodo_pago_id');
 
-        // 4. Compras por método filtradas por período — incluye pagado y parcial
+        // 4. Compras por método filtradas por período — filtra por fecha del pago
         $compras = DB::table('compra_pagos')
             ->join('compras', 'compras.id', '=', 'compra_pagos.compra_id')
             ->where('compras.empresa_id', $empresaId)
             ->where('compras.estado', 'confirmado')
-            ->whereIn('compras.estado_pago', ['pagado', 'parcial'])
             ->whereIn('compra_pagos.metodo_pago_id', $ids)
-            ->where('compras.created_at', '>=', $desde)
-            ->where('compras.created_at', '<=', $hasta . ' 23:59:59')
+            ->where('compra_pagos.created_at', '>=', $desde)
+            ->where('compra_pagos.created_at', '<=', $hasta . ' 23:59:59')
             ->when($this->filtroUsuario, fn ($q) => $q->where('compras.user_id', $this->filtroUsuario))
             ->selectRaw('compra_pagos.metodo_pago_id, SUM(compra_pagos.monto) AS total')
             ->groupBy('compra_pagos.metodo_pago_id')
@@ -325,15 +323,14 @@ class ReporteBalancePage extends Page implements HasForms
             ->get()
             ->keyBy('metodo_id');
 
-        // Compra pagos por método — incluye pagado y parcial
+        // Compra pagos por método — filtra por fecha del pago
         $comprasVar = DB::table('compra_pagos')
             ->join('compras', 'compras.id', '=', 'compra_pagos.compra_id')
             ->join('metodos_pago', 'metodos_pago.id', '=', 'compra_pagos.metodo_pago_id')
             ->where('compras.empresa_id', $empresaId)
             ->where('compras.estado', 'confirmado')
-            ->whereIn('compras.estado_pago', ['pagado', 'parcial'])
-            ->whereDate('compras.created_at', '>=', $desde)
-            ->whereDate('compras.created_at', '<=', $hasta)
+            ->whereDate('compra_pagos.created_at', '>=', $desde)
+            ->whereDate('compra_pagos.created_at', '<=', $hasta)
             ->when($this->filtroUsuario, fn ($q) => $q->where('compras.user_id', $this->filtroUsuario))
             ->selectRaw('metodos_pago.id AS metodo_id, metodos_pago.nombre, SUM(compra_pagos.monto) AS total')
             ->groupBy('metodos_pago.id', 'metodos_pago.nombre')
