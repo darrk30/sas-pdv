@@ -115,11 +115,14 @@ class CuentasPorPagarPage extends Page implements HasTable
     private function baseQuery(): Builder
     {
         $q = Compra::where('empresa_id', Filament::getTenant()->id)
-            ->whereIn('estado_pago', [EstadoPago::Pendiente->value, EstadoPago::Parcial->value])
             ->withSum('pagos', 'monto');
 
         if (! empty($this->filtroProveedorId)) {
+            // Cuando se filtra por proveedor mostramos todas las compras (incluye pagadas)
+            // para que se pueda ver el historial completo de pagos
             $q->where('proveedor_id', $this->filtroProveedorId);
+        } else {
+            $q->whereIn('estado_pago', [EstadoPago::Pendiente->value, EstadoPago::Parcial->value]);
         }
 
         return $q;
@@ -195,11 +198,18 @@ class CuentasPorPagarPage extends Page implements HasTable
             ->filters([
                 SelectFilter::make('estado_pago')
                     ->label('Estado pago')
-                    ->options([
-                        EstadoPago::Pendiente->value => EstadoPago::Pendiente->getLabel(),
-                        EstadoPago::Parcial->value   => EstadoPago::Parcial->getLabel(),
-                    ])
-                    ->placeholder('Todos (sin pagadas)')
+                    ->options(fn (): array => ! empty($this->filtroProveedorId)
+                        ? [
+                            EstadoPago::Pendiente->value => EstadoPago::Pendiente->getLabel(),
+                            EstadoPago::Parcial->value   => EstadoPago::Parcial->getLabel(),
+                            EstadoPago::Pagado->value    => EstadoPago::Pagado->getLabel(),
+                        ]
+                        : [
+                            EstadoPago::Pendiente->value => EstadoPago::Pendiente->getLabel(),
+                            EstadoPago::Parcial->value   => EstadoPago::Parcial->getLabel(),
+                        ]
+                    )
+                    ->placeholder(! empty($this->filtroProveedorId) ? 'Todos (historial completo)' : 'Todos (sin pagadas)')
                     ->native(false),
 
                 Filter::make('fecha_compra')
