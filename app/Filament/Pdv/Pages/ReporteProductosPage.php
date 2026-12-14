@@ -128,6 +128,19 @@ class ReporteProductosPage extends Page implements HasTable
             ->get();
     }
 
+    private function getResumen(): array
+    {
+        $rows      = $this->buildQuery()->get();
+        $productos = $rows->count();
+        $unidades  = (float) $rows->sum('qty');
+        $ingresos  = (float) $rows->sum('ingresos');
+        $costo     = (float) $rows->sum('costo');
+        $utilidad  = (float) $rows->sum('utilidad');
+        $margenPct = $ingresos > 0 ? round($utilidad / $ingresos * 100, 1) : 0;
+
+        return compact('productos', 'unidades', 'ingresos', 'costo', 'utilidad', 'margenPct');
+    }
+
     private function getFiltrosInfo(): array
     {
         $info = [];
