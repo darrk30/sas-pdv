@@ -9,6 +9,7 @@ use App\Filament\Pdv\Resources\GastosFijos\Pages\ListGastosFijos;
 use App\Enums\CategoriaGasto;
 use App\Models\Gasto;
 use App\Models\GastoFijo;
+use App\Models\GastoPago;
 use App\Models\MetodoPago;
 use BackedEnum;
 use UnitEnum;
@@ -180,23 +181,11 @@ class GastoFijoResource extends Resource
                     ->modalHeading(fn (GastoFijo $r) => 'Registrar pago — ' . $r->nombre)
                     ->modalWidth('md')
                     ->form(fn (GastoFijo $r) => [
-                        Forms\Components\TextInput::make('monto')
-                            ->label('Monto a pagar (S/)')
-                            ->numeric()
-                            ->prefix('S/')
-                            ->default(fn () => (float) $r->monto)
-                            ->minValue(0.01)
-                            ->required(),
-
-                        Forms\Components\Select::make('metodo_pago_id')
-                            ->label('Método de pago')
-                            ->options(
-                                MetodoPago::where('empresa_id', Filament::getTenant()->id)
-                                    ->where('estado', 'activo')
-                                    ->pluck('nombre', 'id')
-                            )
+                        Forms\Components\DatePicker::make('fecha')
+                            ->label('Fecha de pago')
+                            ->default(now())
                             ->required()
-                            ->searchable(),
+                            ->native(false),
 
                         Forms\Components\Select::make('categoria')
                             ->label('Categoría')
@@ -204,35 +193,68 @@ class GastoFijoResource extends Resource
                             ->default('otro')
                             ->required(),
 
-                        Forms\Components\DatePicker::make('fecha')
-                            ->label('Fecha de pago')
-                            ->default(now())
-                            ->required()
-                            ->native(false),
+                        Forms\Components\Repeater::make('pagos')
+                            ->label('Métodos de pago')
+                            ->minItems(1)
+                            ->defaultItems(1)
+                            ->addActionLabel('+ Agregar método')
+                            ->table([
+                                Forms\Components\Repeater\TableColumn::make('Método'),
+                                Forms\Components\Repeater\TableColumn::make('Monto (S/)'),
+                            ])
+                            ->schema([
+                                Forms\Components\Select::make('metodo_pago_id')
+                                    ->label('Método')
+                                    ->options(
+                                        MetodoPago::where('empresa_id', Filament::getTenant()->id)
+                                            ->where('estado', 'activo')
+                                            ->pluck('nombre', 'id')
+                                    )
+                                    ->required()
+                                    ->native(false),
+
+                                Forms\Components\TextInput::make('monto')
+                                    ->label('Monto (S/)')
+                                    ->numeric()
+                                    ->prefix('S/')
+                                    ->default(fn () => (float) $r->monto)
+                                    ->minValue(0.01)
+                                    ->required(),
+                            ]),
                     ])
                     ->action(function (GastoFijo $record, array $data): void {
                         $empresaId = Filament::getTenant()->id;
+                        $pagos     = $data['pagos'] ?? [];
+                        $total     = collect($pagos)->sum('monto');
 
-                        Gasto::create([
-                            'empresa_id'    => $empresaId,
-                            'gasto_fijo_id' => $record->id,
-                            'user_id'       => auth()->id(),
-                            'fecha'         => $data['fecha'],
-                            'monto'         => $data['monto'],
-                            'metodo_pago_id'=> $data['metodo_pago_id'],
-                            'categoria'     => $data['categoria'],
-                            'descripcion'   => 'Pago de gasto fijo: ' . $record->nombre,
-                            'serie'         => 'GF',
-                            'correlativo'   => Gasto::siguienteCorrelativo($empresaId, 'GF'),
-                            'estado'        => 'aprobado',
+                        $gasto = Gasto::create([
+                            'empresa_id'     => $empresaId,
+                            'gasto_fijo_id'  => $record->id,
+                            'user_id'        => auth()->id(),
+                            'fecha'          => $data['fecha'],
+                            'monto'          => $total,
+                            'metodo_pago_id' => null,
+                            'categoria'      => $data['categoria'],
+                            'descripcion'    => 'Pago de gasto fijo: ' . $record->nombre,
+                            'serie'          => 'GF',
+                            'correlativo'    => Gasto::siguienteCorrelativo($empresaId, 'GF'),
+                            'estado'         => 'aprobado',
                         ]);
+
+                        foreach ($pagos as $pago) {
+                            GastoPago::create([
+                                'gasto_id'       => $gasto->id,
+                                'metodo_pago_id' => $pago['metodo_pago_id'],
+                                'monto'          => $pago['monto'],
+                            ]);
+                        }
 
                         $record->avanzarProximaFecha();
 
                         Notification::make()
                             ->success()
                             ->title('Pago registrado')
-                            ->body('S/ ' . fmt_precio($data['monto']) . ' — próximo pago: ' . $record->fresh()->proxima_fecha_pago?->format('d/m/Y'))
+                            ->body('S/ ' . fmt_precio($total) . ' — próximo pago: ' . $record->fresh()->proxima_fecha_pago?->format('d/m/Y'))
                             ->send();
                     }),
 

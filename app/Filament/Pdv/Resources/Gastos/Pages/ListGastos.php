@@ -18,6 +18,13 @@ class ListGastos extends ListRecords
 {
     protected static string $resource = GastoResource::class;
 
+    protected string $view = 'filament.pdv.resources.gastos.pages.list-gastos';
+
+    public function imprimirTicket(int $id): void
+    {
+        $this->dispatch('pdv-imprimir-ticket-gasto', url: route('pdv.ticket.gasto', $id));
+    }
+
     private const UMBRAL_COLA_EXCEL = 1000;
     private const UMBRAL_COLA_PDF   = 1000;
 

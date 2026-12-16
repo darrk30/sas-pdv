@@ -3,14 +3,20 @@
 namespace App\Filament\Pdv\Resources\Productos\Tables;
 
 use App\Enums\EstadoGeneral;
+use App\Services\CodigoBarrasService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 
 class ProductosTable
 {
@@ -148,6 +154,55 @@ class ProductosTable
                 ]),
             ])
             ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('generar_codigos_barras')
+                        ->label('Generar códigos de barras')
+                        ->icon('heroicon-o-qr-code')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalHeading('Generar códigos de barras')
+                        ->modalDescription('Se asignarán códigos EAN-13 únicos a los productos seleccionados (y sus variantes) que aún no tienen uno. Los que ya tienen código no se modificarán.')
+                        ->modalSubmitActionLabel('Generar')
+                        ->action(function (Collection $records) {
+                            $service   = app(CodigoBarrasService::class);
+                            $generados = 0;
+
+                            $records->load('variantesActivas');
+
+                            foreach ($records as $producto) {
+                                if (empty($producto->codigo_barras)) {
+                                    $producto->update(['codigo_barras' => $service->generarUnico()]);
+                                    $generados++;
+                                }
+                                foreach ($producto->variantesActivas as $variante) {
+                                    if (empty($variante->codigo_barras)) {
+                                        $variante->update(['codigo_barras' => $service->generarUnico()]);
+                                        $generados++;
+                                    }
+                                }
+                            }
+
+                            Notification::make()
+                                ->title($generados > 0
+                                    ? "Se generaron {$generados} código(s) de barras"
+                                    : 'Todos los productos ya tenían código de barras')
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('imprimir_etiquetas')
+                        ->label('Imprimir etiquetas')
+                        ->icon('heroicon-o-printer')
+                        ->color('info')
+                        ->action(function (Collection $records, $livewire) {
+                            $empresaId = Filament::getTenant()->id;
+                            $ids       = $records->pluck('id')->implode(',');
+                            $url       = route('pdv.etiquetas.barras', ['empresa_id' => $empresaId, 'ids' => $ids]);
+                            $livewire->js("window.open('" . addslashes($url) . "', '_blank')");
+                        }),
+                ]),
+
                 Action::make('escanear_barcode')
                     ->label('')
                     ->icon('heroicon-o-camera')

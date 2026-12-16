@@ -8,6 +8,8 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -30,24 +32,6 @@ class GastoForm
                             ->default(now())
                             ->native(false)
                             ->displayFormat('d/m/Y'),
-
-                        Select::make('metodo_pago_id')
-                            ->label('Método de pago')
-                            ->options(fn () => MetodoPago::where('empresa_id', Filament::getTenant()->id)
-                                ->orderBy('nombre')
-                                ->pluck('nombre', 'id'))
-                            ->native(false)
-                            ->required()
-                            ->default(fn () => MetodoPago::where('empresa_id', Filament::getTenant()->id)
-                                ->where('nombre', 'Efectivo')
-                                ->value('id')),
-
-                        TextInput::make('monto')
-                            ->label('Monto (S/)')
-                            ->numeric()
-                            ->minValue(0.01)
-                            ->required()
-                            ->placeholder('0.00'),
 
                         Select::make('categoria')
                             ->label('Categoría')
@@ -86,6 +70,37 @@ class GastoForm
                             ->helperText('Máx. 5 MB. Formatos: JPG, PNG, WEBP, PDF.'),
 
                     ]),
+
+                    Repeater::make('pagos')
+                        ->relationship('pagos')
+                        ->label('Métodos de pago')
+                        ->minItems(1)
+                        ->defaultItems(1)
+                        ->addActionLabel('+ Agregar método')
+                        ->table([
+                            TableColumn::make('Método'),
+                            TableColumn::make('Monto (S/)'),
+                        ])
+                        ->schema([
+                            Select::make('metodo_pago_id')
+                                ->label('Método')
+                                ->options(fn () => MetodoPago::where('empresa_id', Filament::getTenant()->id)
+                                    ->orderBy('nombre')
+                                    ->pluck('nombre', 'id'))
+                                ->required()
+                                ->native(false)
+                                ->default(fn () => MetodoPago::where('empresa_id', Filament::getTenant()->id)
+                                    ->where('nombre', 'Efectivo')
+                                    ->value('id')),
+
+                            TextInput::make('monto')
+                                ->label('Monto (S/)')
+                                ->numeric()
+                                ->minValue(0.01)
+                                ->required()
+                                ->placeholder('0.00'),
+                        ])
+                        ->columnSpanFull(),
                 ])
                 ->columnSpanFull(),
         ]);

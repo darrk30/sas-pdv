@@ -61,8 +61,17 @@ class EditGasto extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        unset($data['empresa_id'], $data['user_id'], $data['serie'], $data['correlativo'], $data['estado']);
+        unset(
+            $data['empresa_id'], $data['user_id'], $data['serie'],
+            $data['correlativo'], $data['estado'], $data['monto'], $data['metodo_pago_id']
+        );
         return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        $total = $this->record->pagos()->sum('monto');
+        $this->record->updateQuietly(['monto' => $total, 'metodo_pago_id' => null]);
     }
 
     protected function getRedirectUrl(): string

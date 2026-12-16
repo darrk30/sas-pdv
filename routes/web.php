@@ -64,6 +64,16 @@ Route::middleware(['auth'])->group(function () {
         ->name('pdv.ticket.venta.pdf')
         ->where('id', '[0-9]+');
 
+    Route::get('/ticket/gasto/{id}', function (int $id) {
+        $slug    = explode('.', request()->getHost())[0];
+        $empresa = \App\Models\Empresa::where('slug', $slug)->firstOrFail();
+        $gasto   = \App\Models\Gasto::where('empresa_id', $empresa->id)
+            ->where('id', $id)
+            ->with(['pagos.metodoPago', 'registradoPor', 'empleado', 'gastoFijo'])
+            ->firstOrFail();
+        return view('pdv.ticket-gasto', compact('gasto', 'empresa'));
+    })->name('pdv.ticket.gasto')->where('id', '[0-9]+');
+
     Route::get('/ticket/despacho/{id}', [TicketDespachoController::class, 'show'])
         ->name('pdv.ticket.despacho')
         ->where('id', '[0-9]+');
@@ -133,6 +143,49 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/push/subscribe',   [PushSubscriptionController::class, 'subscribe'])->name('push.subscribe');
     Route::post('/push/unsubscribe', [PushSubscriptionController::class, 'unsubscribe'])->name('push.unsubscribe');
+
+    Route::get('/etiquetas-barras', function () {
+        $user      = auth()->user();
+        $empresaId = (int) request('empresa_id');
+        $rawIds    = request('ids', '');
+        $ids       = array_values(array_filter(array_map('intval', explode(',', $rawIds))));
+
+        abort_unless($user && $user->empresas()->where('empresas.id', $empresaId)->exists(), 403);
+        abort_unless(! empty($ids), 400);
+
+        $productos = \App\Models\Producto::with(['variantesActivas.valores.valor'])
+            ->where('empresa_id', $empresaId)
+            ->whereIn('id', $ids)
+            ->orderBy('nombre')
+            ->get();
+
+        $etiquetas = [];
+        foreach ($productos as $producto) {
+            $variantes = $producto->variantesActivas;
+            if ($variantes->isNotEmpty()) {
+                foreach ($variantes as $variante) {
+                    $etiquetas[] = [
+                        'nombre'        => $producto->nombre,
+                        'variante'      => $variante->valores->map(fn ($pav) => $pav->valor?->nombre)->filter()->implode(' - '),
+                        'precio'        => (float) $variante->precio_final,
+                        'codigo_barras' => $variante->codigo_barras ?? '',
+                    ];
+                }
+            } else {
+                $precio = $producto->es_oferta && (float) $producto->precio_con_descuento > 0
+                    ? (float) $producto->precio_con_descuento
+                    : (float) $producto->precio_venta;
+                $etiquetas[] = [
+                    'nombre'        => $producto->nombre,
+                    'variante'      => null,
+                    'precio'        => $precio,
+                    'codigo_barras' => $producto->codigo_barras ?? '',
+                ];
+            }
+        }
+
+        return view('pdv.etiquetas-barras', compact('etiquetas'));
+    })->name('pdv.etiquetas.barras');
 
     Route::get('/fe/comprobante/{venta}/{tipo}', function (Venta $venta, string $tipo) {
         $user = auth()->user();
