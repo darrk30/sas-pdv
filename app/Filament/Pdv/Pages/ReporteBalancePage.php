@@ -268,16 +268,17 @@ class ReporteBalancePage extends Page implements HasForms
             ->groupBy('metodo_pago_id')
             ->pluck('saldo', 'metodo_pago_id');
 
-        // 3. Gastos por método filtrados por período
-        $gastos = DB::table('gastos')
-            ->where('empresa_id', $empresaId)
-            ->where('estado', '!=', 'anulado')
-            ->whereIn('metodo_pago_id', $ids)
-            ->where('fecha', '>=', $desde)
-            ->where('fecha', '<=', $hasta)
-            ->when($this->filtroUsuario, fn ($q) => $q->where('user_id', $this->filtroUsuario))
-            ->selectRaw('metodo_pago_id, SUM(monto) AS total')
-            ->groupBy('metodo_pago_id')
+        // 3. Gastos por método filtrados por período (vía gasto_pagos)
+        $gastos = DB::table('gasto_pagos')
+            ->join('gastos', 'gastos.id', '=', 'gasto_pagos.gasto_id')
+            ->where('gastos.empresa_id', $empresaId)
+            ->where('gastos.estado', '!=', 'anulado')
+            ->whereIn('gasto_pagos.metodo_pago_id', $ids)
+            ->where('gastos.fecha', '>=', $desde)
+            ->where('gastos.fecha', '<=', $hasta)
+            ->when($this->filtroUsuario, fn ($q) => $q->where('gastos.user_id', $this->filtroUsuario))
+            ->selectRaw('gasto_pagos.metodo_pago_id, SUM(gasto_pagos.monto) AS total')
+            ->groupBy('gasto_pagos.metodo_pago_id')
             ->pluck('total', 'metodo_pago_id');
 
         // 4. Compras por método filtradas por período — filtra por fecha del pago
@@ -310,15 +311,16 @@ class ReporteBalancePage extends Page implements HasForms
         [$desde, $hasta] = $this->fechas();
         $empresaId = Filament::getTenant()->id;
 
-        // Gastos variables por método
-        $gastosVar = DB::table('gastos')
-            ->join('metodos_pago', 'metodos_pago.id', '=', 'gastos.metodo_pago_id')
+        // Gastos variables por método (vía gasto_pagos)
+        $gastosVar = DB::table('gasto_pagos')
+            ->join('gastos', 'gastos.id', '=', 'gasto_pagos.gasto_id')
+            ->join('metodos_pago', 'metodos_pago.id', '=', 'gasto_pagos.metodo_pago_id')
             ->where('gastos.empresa_id', $empresaId)
             ->where('gastos.estado', '!=', 'anulado')
             ->whereDate('gastos.fecha', '>=', $desde)
             ->whereDate('gastos.fecha', '<=', $hasta)
             ->when($this->filtroUsuario, fn ($q) => $q->where('gastos.user_id', $this->filtroUsuario))
-            ->selectRaw('metodos_pago.id AS metodo_id, metodos_pago.nombre, SUM(gastos.monto) AS total')
+            ->selectRaw('metodos_pago.id AS metodo_id, metodos_pago.nombre, SUM(gasto_pagos.monto) AS total')
             ->groupBy('metodos_pago.id', 'metodos_pago.nombre')
             ->get()
             ->keyBy('metodo_id');

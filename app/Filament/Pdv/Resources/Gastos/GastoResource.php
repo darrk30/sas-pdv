@@ -56,6 +56,11 @@ class GastoResource extends Resource
         return [];
     }
 
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->with(['pagos.metodoPago']);
+    }
+
     public static function getPages(): array
     {
         return [

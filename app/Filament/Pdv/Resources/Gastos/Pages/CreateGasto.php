@@ -20,8 +20,16 @@ class CreateGasto extends CreateRecord
         $data['serie']       = 'G';
         $data['correlativo'] = Gasto::siguienteCorrelativo($empresaId, 'G');
         $data['estado']      = 'aprobado';
+        $data['monto']       = 0;
+        $data['metodo_pago_id'] = null;
 
         return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        $total = $this->record->pagos()->sum('monto');
+        $this->record->updateQuietly(['monto' => $total]);
     }
 
     protected function getRedirectUrl(): string

@@ -42,6 +42,7 @@ class CuentasPorPagarPage extends Page implements HasTable
     protected static ?int $navigationSort = 6;
     protected static bool $shouldRegisterNavigation = false;
 
+    
     public static function canAccess(): bool
     {
         $empresa = Filament::getTenant();

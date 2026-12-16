@@ -726,8 +726,9 @@ class VentaService
                     ->where('transaccionable_id', $venta->id)
                     ->delete();
 
-                // Usar sesión abierta del usuario si existe; si no, mantener la sesión original
-                $sesionCajaId = $sesionCaja?->id ?? $venta->sesion_caja_id;
+                // Siempre mantener la sesión original de la venta; solo usar la del editor
+                // si la venta no tenía sesión (p.ej. ventas del catálogo sin PDV)
+                $sesionCajaId = $venta->sesion_caja_id ?? $sesionCaja?->id;
 
                 $pagosContado = array_values(array_filter($pagos, fn ($p) => ($p['condicion_pago'] ?? 'contado') !== 'credito'));
                 $pagosCredito = array_values(array_filter($pagos, fn ($p) => ($p['condicion_pago'] ?? 'contado') === 'credito'));

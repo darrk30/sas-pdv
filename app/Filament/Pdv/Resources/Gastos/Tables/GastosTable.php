@@ -53,8 +53,18 @@ class GastosTable
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('metodoPago.nombre')
-                    ->label('Método')
+                TextColumn::make('metodos_label')
+                    ->label('Método(s)')
+                    ->getStateUsing(function (Gasto $record): string {
+                        if ($record->relationLoaded('pagos') && $record->pagos->isNotEmpty()) {
+                            return $record->pagos
+                                ->map(fn ($p) => $p->metodoPago?->nombre)
+                                ->filter()
+                                ->unique()
+                                ->join(', ');
+                        }
+                        return $record->metodoPago?->nombre ?? '—';
+                    })
                     ->badge()
                     ->placeholder('—'),
 
@@ -94,6 +104,12 @@ class GastosTable
                 ActionGroup::make([
                     // Siempre visible
                     ViewAction::make()->label('Ver'),
+
+                    Action::make('ticket')
+                        ->label('Imprimir ticket')
+                        ->icon('heroicon-o-printer')
+                        ->color('gray')
+                        ->action(fn (Gasto $record, $livewire) => $livewire->imprimirTicket($record->id)),
 
                     // Solo cuando NO está anulado (pendiente o aprobado)
                     EditAction::make()

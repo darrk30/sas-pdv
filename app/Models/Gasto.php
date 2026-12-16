@@ -8,6 +8,7 @@ use App\Traits\BelongsToEmpresa;
 use App\Traits\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\MetodoPago;
 
 class Gasto extends Model
@@ -38,6 +39,11 @@ class Gasto extends Model
         'fecha'      => 'date',
         'monto'      => 'decimal:2',
     ];
+
+    public function pagos(): HasMany
+    {
+        return $this->hasMany(GastoPago::class);
+    }
 
     public function metodoPago(): BelongsTo
     {
