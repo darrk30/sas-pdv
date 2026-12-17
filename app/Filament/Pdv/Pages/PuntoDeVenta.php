@@ -557,7 +557,10 @@ class PuntoDeVenta extends Page
 
     public function getTotal(): float
     {
-        return collect($this->carrito)->sum(fn($item) => $item['precio'] * $item['cantidad']);
+        $p = $this->esTicket() ? 1 : 2;
+        return collect($this->carrito)->sum(
+            fn($item) => round($item['precio'] * $item['cantidad'], $p)
+        );
     }
 
     public function getItemCount(): int

@@ -533,8 +533,8 @@ class EditarVentaPage extends Page
 
     public function getSubtotal(): float
     {
-        $p = $this->esTiketActual() ? 4 : 2;
-        return round(collect($this->items)->sum(fn ($i) => (float) $i['precio'] * (float) $i['cantidad']), $p);
+        $p = $this->esTiketActual() ? 1 : 2;
+        return collect($this->items)->sum(fn ($i) => round((float) $i['precio'] * (float) $i['cantidad'], $p));
     }
 
     public function getDescuento(): float

@@ -262,7 +262,7 @@
             <div class="ev-totales">
                 <div class="ev-total-line">
                     <span>Subtotal</span>
-                    <span>S/ {{ fmt_precio($this->esTiketActual() ? round($this->getSubtotal(), 1) : $this->getSubtotal()) }}</span>
+                    <span>S/ {{ fmt_precio($this->getSubtotal()) }}</span>
                 </div>
                 @if($this->getDescuento() > 0)
                 <div class="ev-total-line ev-total-line--desc">

@@ -60,8 +60,10 @@
              get carritoVacio() { return Object.keys(this.carrito).length === 0; },
              get itemCount()    { return Object.keys(this.carrito).length; },
              get carritoTotal() {
-                 const raw = Object.values(this.carrito).reduce(function(s,it){ return it.cortesia ? s : s + parseFloat(it.cantidad) * parseFloat(it.precio); }, 0);
-                 return Math.round(raw * 10) / 10;
+                 return Object.values(this.carrito).reduce(function(s,it){
+                     if (it.cortesia) return s;
+                     return s + Math.round(parseFloat(it.cantidad) * parseFloat(it.precio) * 10) / 10;
+                 }, 0);
              },
              init() {
                  this._t = {};
