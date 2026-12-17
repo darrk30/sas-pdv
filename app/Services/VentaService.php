@@ -103,10 +103,10 @@ class VentaService
 
             $tDec = $esTicket ? 1 : 2;  // precisión del TOTAL (1 dec para ticket, 2 para boleta/factura)
 
-            $totalBruto        = round(array_sum(array_map(
-                fn($i) => (float) $i['precio'] * (float) $i['cantidad'],
+            $totalBruto        = array_sum(array_map(
+                fn($i) => round((float) $i['precio'] * (float) $i['cantidad'], $tDec),
                 $items
-            )), $tDec);
+            ));
             $totalConDescuento = round(max(0.0, $totalBruto - $descuento), $tDec);
             $opGravadas        = $esTicket ? 0.0 : round($totalConDescuento / (1 + $tasaIgv), 2);
             $opInafectas       = $esTicket ? $totalConDescuento : 0.0;
@@ -643,10 +643,10 @@ class VentaService
 
             $tDec = $esTicket ? 1 : 2;
 
-            $totalBruto        = round(array_sum(array_map(
-                fn ($i) => (float) $i['precio'] * (float) $i['cantidad'],
+            $totalBruto        = array_sum(array_map(
+                fn ($i) => round((float) $i['precio'] * (float) $i['cantidad'], $tDec),
                 $nuevosItems
-            )), $tDec);
+            ));
             $totalConDescuento = round(max(0.0, $totalBruto - $descuento), $tDec);
             $opGravadas        = $esTicket ? 0.0 : round($totalConDescuento / (1 + $tasaIgv), 2);
             $opInafectas       = $esTicket ? $totalConDescuento : 0.0;
