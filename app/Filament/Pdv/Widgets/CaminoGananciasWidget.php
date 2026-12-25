@@ -43,9 +43,10 @@ class CaminoGananciasWidget extends Widget
         $totalIgv   = (float) ($ventasRow->total_igv   ?? 0);
         $totalNeto  = $totalBruto - $totalIgv;
 
-        // Gastos variables del mes (no anulados)
+        // Gastos variables del mes (no anulados, excluye pagos de gastos fijos para evitar doble conteo)
         $gastosVariables = (float) Gasto::where('empresa_id', $empresaId)
             ->where('estado', '!=', EstadoGasto::Anulado->value)
+            ->whereNull('gasto_fijo_id')
             ->whereBetween('fecha', [$inicio, $fin])
             ->sum('monto');
 
