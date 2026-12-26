@@ -8,7 +8,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2rem 1rem;
+    padding: 1rem 1rem;
 }
 
 .carrito-vacio {
@@ -74,7 +74,7 @@
 .cr {
     max-width: 1060px;
     margin: 0 auto;
-    padding: 1.75rem 1rem 4rem;
+    padding: 0.5rem 1rem 4rem;
 }
 
 /* ── Layout dos columnas ─────────────────────────────────────── */

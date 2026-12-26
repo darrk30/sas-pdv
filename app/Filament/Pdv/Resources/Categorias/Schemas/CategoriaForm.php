@@ -2,7 +2,10 @@
 
 namespace App\Filament\Pdv\Resources\Categorias\Schemas;
 
+use App\Models\Categoria;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Group;
@@ -32,6 +35,38 @@ class CategoriaForm
                                     ->label('Nombre de la Categoría')
                                     ->required()
                                     ->maxLength(255),
+
+                                Select::make('parent_id')
+                                    ->label('Categoría padre')
+                                    ->placeholder('— Ninguna (categoría raíz) —')
+                                    ->options(function (?Categoria $record) {
+                                        $empresaId = Filament::getTenant()->id;
+
+                                        // IDs a excluir: la propia categoría y sus descendientes
+                                        $excluir = $record?->id
+                                            ? Categoria::with('hijos.hijos.hijos')->find($record->id)?->descendantIds() ?? []
+                                            : [];
+
+                                        $todas = Categoria::where('empresa_id', $empresaId)
+                                            ->when($excluir, fn($q) => $q->whereNotIn('id', $excluir))
+                                            ->with('padre.padre')
+                                            ->orderBy('nombre')
+                                            ->get(['id', 'nombre', 'parent_id']);
+
+                                        // Mostrar ruta completa: Ropa > Polo
+                                        return $todas->mapWithKeys(function ($cat) {
+                                            $partes = [$cat->nombre];
+                                            $p = $cat->padre;
+                                            while ($p) {
+                                                array_unshift($partes, $p->nombre);
+                                                $p = $p->padre;
+                                            }
+                                            return [$cat->id => implode(' › ', $partes)];
+                                        })->sort()->all();
+                                    })
+                                    ->searchable()
+                                    ->nullable()
+                                    ->helperText('Deja vacío para crear una categoría de primer nivel.'),
 
                                 FileUpload::make('imagen_url')
                                     ->label('Imagen de la Categoría')

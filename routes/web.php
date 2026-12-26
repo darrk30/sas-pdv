@@ -11,6 +11,7 @@ use App\Http\Controllers\Pdv\TicketDespachoController;
 use App\Http\Controllers\Pdv\TicketMembreteController;
 use App\Http\Controllers\Pdv\TicketVentaController;
 use App\Http\Controllers\Tienda\CarritoController;
+use App\Http\Controllers\Tienda\ComprobanteController;
 use App\Http\Middleware\TiendaEmpresa;
 use App\Livewire\Tienda\ProductoDetalle;
 use App\Livewire\Tienda\PromoDetalle;
@@ -274,6 +275,10 @@ Route::middleware([TiendaEmpresa::class])->group(function () {
     });
 
     Route::livewire('/mis-ordenes', 'tienda.mis-ordenes')->name('tienda.ordenes')->middleware('auth:cliente');
+    Route::get('/mis-ordenes/{orden}/comprobante', [ComprobanteController::class, 'download'])
+        ->name('tienda.comprobante')
+        ->middleware('auth:cliente');
+    Route::livewire('/mi-perfil', 'tienda.editar-perfil')->name('tienda.perfil')->middleware('auth:cliente');
 
     Route::get('/producto/{id}', ProductoDetalle::class)->name('tienda.producto');
     Route::get('/promo/{id}',    PromoDetalle::class)->name('tienda.promo');

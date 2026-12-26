@@ -1,5 +1,5 @@
 @push('styles')
-<link rel="stylesheet" href="{{ asset('tienda/css/tarjeta.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('tienda/css/tarjeta.css') }}?v=27">
 <link rel="stylesheet" href="{{ asset('tienda/css/carrusel.css') }}">
 <link rel="stylesheet" href="{{ asset('tienda/css/producto-detalle.css') }}?v=3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">

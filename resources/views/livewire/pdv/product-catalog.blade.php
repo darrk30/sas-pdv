@@ -94,9 +94,82 @@
                 </button>
             @endif
             @foreach($categorias as $cat)
-                <button class="pdv-cat-btn {{ $categoriaId === $cat->id ? 'pdv-cat-btn--activo' : '' }}" wire:click="seleccionarCategoria({{ $cat->id }})">
-                    {{ $cat->nombre }}
-                </button>
+                @if($cat->hijos->isNotEmpty())
+                    <div class="pdv-cat-wrap"
+                        x-data="{
+                            open: false,
+                            timer: null,
+                            touch: matchMedia('(hover:none)').matches,
+                            ddStyle: {},
+                            pos() {
+                                const r = this.$refs.trigger.getBoundingClientRect();
+                                this.ddStyle = { top: (r.bottom + 2) + 'px', left: r.left + 'px' };
+                            },
+                            show() { clearTimeout(this.timer); this.pos(); this.open = true; },
+                            hide() { this.timer = setTimeout(() => this.open = false, 120); },
+                            toggle() { this.open ? this.open = false : (this.pos(), this.open = true); }
+                        }"
+                        @mouseenter="if (!touch) show()"
+                        @mouseleave="if (!touch) hide()"
+                        @click.window="open = false">
+                        <button x-ref="trigger"
+                            @mouseenter="if (!touch) show()"
+                            @click.stop="$wire.seleccionarCategoria({{ $cat->id }}); if (touch) toggle()"
+                            class="pdv-cat-btn pdv-cat-btn--has-hijos {{ ($categoriaId !== null && in_array($categoriaId, $cat->descendantIds())) ? 'pdv-cat-btn--activo' : '' }}">
+                            {{ $cat->nombre }}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:11px;height:11px;flex-shrink:0;transition:transform .15s" :style="open ? 'transform:rotate(180deg)' : ''"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                        </button>
+                        <div x-show="open" :style="ddStyle"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-95"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            class="pdv-cat-dropdown pdv-cat-dropdown--fixed"
+                            @mouseenter="if (!touch) show()" @mouseleave="if (!touch) hide()"
+                            @click.stop
+                            style="display:none">
+                            @foreach($cat->hijos as $hijo)
+                                @if($hijo->hijos->isNotEmpty())
+                                    <div x-data="{
+                                            openSub: false, t: null,
+                                            touchSub: matchMedia('(hover:none)').matches
+                                        }"
+                                        @mouseenter="if (!touchSub) { clearTimeout(t); openSub=true }"
+                                        @mouseleave="if (!touchSub) t=setTimeout(()=>openSub=false,120)"
+                                        style="position:relative">
+                                        <button
+                                            @mouseenter="if (!touchSub) { clearTimeout(t); openSub=true }"
+                                            @click.stop="if (touchSub) openSub=!openSub"
+                                            class="pdv-cat-dropdown__item pdv-cat-dropdown__item--has-hijos {{ ($categoriaId !== null && in_array($categoriaId, $hijo->descendantIds())) ? 'pdv-cat-dropdown__item--activo' : '' }}"
+                                            wire:click="seleccionarCategoria({{ $hijo->id }})">
+                                            {{ $hijo->nombre }}
+                                            <svg style="width:11px;height:11px;flex-shrink:0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/></svg>
+                                        </button>
+                                        <div x-show="openSub"
+                                            @mouseenter="if (!touchSub) { clearTimeout(t); openSub=true }"
+                                            @mouseleave="if (!touchSub) t=setTimeout(()=>openSub=false,120)"
+                                            class="pdv-cat-dropdown pdv-cat-dropdown--sub" style="display:none">
+                                            @foreach($hijo->hijos as $nieto)
+                                                <button class="pdv-cat-dropdown__item {{ $categoriaId === $nieto->id ? 'pdv-cat-dropdown__item--activo' : '' }}"
+                                                    wire:click="seleccionarCategoria({{ $nieto->id }})">
+                                                    {{ $nieto->nombre }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @else
+                                    <button class="pdv-cat-dropdown__item {{ $categoriaId === $hijo->id ? 'pdv-cat-dropdown__item--activo' : '' }}"
+                                        wire:click="seleccionarCategoria({{ $hijo->id }})">
+                                        {{ $hijo->nombre }}
+                                    </button>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @else
+                    <button class="pdv-cat-btn {{ $categoriaId === $cat->id ? 'pdv-cat-btn--activo' : '' }}" wire:click="seleccionarCategoria({{ $cat->id }})">
+                        {{ $cat->nombre }}
+                    </button>
+                @endif
             @endforeach
         </div>
 

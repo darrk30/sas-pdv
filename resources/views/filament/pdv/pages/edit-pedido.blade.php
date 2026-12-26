@@ -2,6 +2,13 @@
 
 <link rel="stylesheet" href="{{ asset('css/punto-de-venta.css') }}?v={{ filemtime(public_path('css/punto-de-venta.css')) }}">
 
+<script>
+    try { localStorage.setItem('isOpen', 'false'); localStorage.setItem('isOpenDesktop', 'false'); } catch(e) {}
+    document.addEventListener('alpine:initialized', function() {
+        try { if (window.Alpine) Alpine.store('sidebar').close(); } catch(e) {}
+    });
+</script>
+
 @php
     $orden        = $this->getOrden();
     $mesa         = $orden->mesa;
@@ -249,116 +256,6 @@
 
 <div class="pdv-root" x-data="{ anulado: false }" @pdv-anulado.window="anulado = true" x-show="! anulado" x-cloak>
 
-    {{-- ══ HEADER ══ --}}
-    <div class="pdv-header">
-        <div class="pdv-header__left">
-            <p class="pdv-header__titulo">
-                Pedido #{{ $orden->numero }}
-                @if($yaFueCobrada)
-                    <span class="ep-badge ep-badge--cobrado">COBRADO</span>
-                @elseif($estaAnulada)
-                    <span class="ep-badge ep-badge--anulado">ANULADO</span>
-                @endif
-            </p>
-            <p class="pdv-header__sub">
-                @if($orden->tipo_origen === \App\Enums\TipoOrigenOrden::Delivery)
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:0.9rem;height:0.9rem;display:inline;vertical-align:middle;color:#6366f1"><path d="M3.375 4.5C2.339 4.5 1.5 5.34 1.5 6.375V13.5h12V6.375c0-1.036-.84-1.875-1.875-1.875h-8.25ZM13.5 15h-12v2.625c0 1.035.84 1.875 1.875 1.875h.375a3 3 0 1 1 6 0h3a.75.75 0 0 0 .75-.75V15Z"/><path d="M8.25 19.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0ZM15.75 6.75a.75.75 0 0 0-.75.75v11.25c0 .087.015.17.042.248a3 3 0 0 1 5.958.464c.853-.175 1.522-.935 1.464-1.883a18.659 18.659 0 0 0-3.732-10.104 1.837 1.837 0 0 0-1.47-.725H15.75Z"/><path d="M19.5 19.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z"/></svg>
-                    <strong>Delivery</strong>
-                    @if($orden->cliente_nombre) · {{ $orden->cliente_nombre }} @endif
-                    @if($orden->cliente_telefono) · <span>📞 {{ $orden->cliente_telefono }}</span> @endif
-                    @if($orden->cliente_direccion) · <span>📍 {{ $orden->cliente_direccion }}</span> @endif
-                    @php
-                        $repNombre = $orden->repartidor?->name;
-                        if (! $repNombre && $orden->notas_internas) {
-                            $ni = json_decode($orden->notas_internas, true);
-                            $repNombre = $ni['repartidor'] ?? null;
-                        }
-                    @endphp
-                    @if($repNombre) · Repartidor: <strong>{{ $repNombre }}</strong> @endif
-                @elseif($orden->tipo_origen === \App\Enums\TipoOrigenOrden::Llevar)
-                    Para llevar
-                    @if($orden->cliente_nombre) · <strong>{{ $orden->cliente_nombre }}</strong> @endif
-                @elseif($mesa)
-                    Mesa: <strong>{{ $mesa->nombre }}</strong>
-                    @if($mesa->piso) · {{ $mesa->piso->nombre }} @endif
-                @endif
-                &nbsp;·&nbsp; Mozo: {{ $orden->vendedor?->name ?? auth()->user()->name }}
-            </p>
-        </div>
-
-        <div class="pdv-header__right" style="gap:.5rem;">
-            @if(! $soloLectura)
-                    <button
-                        x-show="$store.hasLastComanda"
-                        style="display:none"
-                        class="ep-btn ep-btn--icon"
-                        @click.stop="$dispatch('replay-last-comanda')"
-                        title="Reimprimir última comanda"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.875 1.5C6.839 1.5 6 2.34 6 3.375v2.99c-.426.053-.851.11-1.274.174-1.454.218-2.476 1.483-2.476 2.917v6.294a3 3 0 0 0 3 3h.27l-.155 1.705A1.875 1.875 0 0 0 7.232 22.5h9.536a1.875 1.875 0 0 0 1.867-2.045l-.155-1.705h.27a3 3 0 0 0 3-3V9.456c0-1.434-1.022-2.7-2.476-2.917A48.716 48.716 0 0 0 18 6.366V3.375c0-1.036-.84-1.875-1.875-1.875h-8.25ZM16.5 6.205v-2.83A.375.375 0 0 0 16.125 3h-8.25a.375.375 0 0 0-.375.375v2.83a49.353 49.353 0 0 1 9 0Zm-.217 8.265c.178.018.317.16.333.337l.526 5.784a.375.375 0 0 1-.374.409H7.232a.375.375 0 0 1-.374-.409l.526-5.784a.337.337 0 0 1 .333-.337 41.741 41.741 0 0 1 8.566 0Zm.967-3.97a.75.75 0 0 1 .75-.75h.008a.75.75 0 0 1 .75.75v.008a.75.75 0 0 1-.75.75H18a.75.75 0 0 1-.75-.75V10.5ZM15 9.75a.75.75 0 0 0-.75.75v.008c0 .414.336.75.75.75h.008a.75.75 0 0 0 .75-.75V10.5a.75.75 0 0 0-.75-.75H15Z" clip-rule="evenodd"/></svg>
-                    </button>
-                @if($count > 0)
-                    <button
-                        class="ep-btn ep-btn--icon"
-                        wire:click="solicitarPreCuenta"
-                        wire:loading.attr="disabled"
-                        wire:target="solicitarPreCuenta"
-                        title="Pre-cuenta"
-                    >
-                        <x-heroicon-o-banknotes
-                            wire:loading.remove wire:target="solicitarPreCuenta"
-                            style="width:1.1rem;height:1.1rem;flex-shrink:0;"
-                        />
-                        <svg wire:loading wire:target="solicitarPreCuenta" style="width:1.1rem;height:1.1rem;flex-shrink:0;animation:spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="40 20" stroke-linecap="round"/>
-                        </svg>
-                    </button>
-                @endif
-                @can('restaurante.pedido.eliminar')
-                <x-filament::modal width="sm" id="confirmar-anular" :close-by-clicking-away="false">
-                    <x-slot name="trigger">
-                        <button
-                            class="ep-btn ep-btn--anular ep-btn--icon"
-                            wire:loading.attr="disabled"
-                            wire:target="anularPedido"
-                            title="Anular pedido"
-                        >
-                            <x-heroicon-o-trash
-                                wire:loading.remove wire:target="anularPedido"
-                                style="width:1.1rem;height:1.1rem;flex-shrink:0;"
-                            />
-                            <svg wire:loading wire:target="anularPedido" style="width:1.1rem;height:1.1rem;flex-shrink:0;animation:spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="40 20" stroke-linecap="round"/></svg>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="heading">Anular pedido</x-slot>
-                    <x-slot name="description">¿Anular todo el pedido? Esta acción no se puede deshacer.</x-slot>
-
-                    <x-slot name="footer">
-                        <div class="fi-modal-footer-actions">
-                            <x-filament::button
-                                color="danger"
-                                wire:click="anularPedido"
-                                wire:loading.attr="disabled"
-                                wire:target="anularPedido"
-                                icon="heroicon-o-trash"
-                            >
-                                <span wire:loading.remove wire:target="anularPedido">Sí, anular</span>
-                                <span wire:loading wire:target="anularPedido">Anulando…</span>
-                            </x-filament::button>
-                            <x-filament::button
-                                color="gray"
-                                x-on:click="$dispatch('close-modal', { id: 'confirmar-anular' })"
-                            >
-                                Cancelar
-                            </x-filament::button>
-                        </div>
-                    </x-slot>
-                </x-filament::modal>
-                @endcan
-            @endif
-        </div>
-    </div>
 
     <div class="pdv-wrap" x-data="{ carritoOpen: false }" @cerrar-carrito.window="carritoOpen = false">
 
@@ -382,16 +279,95 @@
 
             {{-- Header del panel --}}
             <div class="pdv-carrito__header">
+                {{-- Ícono + count --}}
                 <div class="pdv-carrito__titulo">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.502 6h7.128A3.375 3.375 0 0 1 18 9.375v9.375a3 3 0 0 0 3-3V6.108c0-1.505-1.125-2.811-2.664-2.94a48.972 48.972 0 0 0-.673-.05A3 3 0 0 0 15 1.5h-1.5a3 3 0 0 0-2.663 1.618c-.225.015-.45.032-.673.05C8.662 3.295 7.554 4.542 7.502 6ZM13.5 3A1.5 1.5 0 0 0 12 4.5h4.5A1.5 1.5 0 0 0 15 3h-1.5Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M3 9.375C3 8.339 3.84 7.5 4.875 7.5h9.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-9.75A1.875 1.875 0 0 1 3 20.625V9.375Z" clip-rule="evenodd"/></svg>
-                    Pedido
                     @if($count > 0)
                         <span class="pdv-carrito__count">{{ $count }}</span>
                     @endif
                 </div>
-                <button class="pdv-carrito__cerrar-mobile" @click="carritoOpen = false">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-                </button>
+
+                {{-- Info orden --}}
+                <div class="pdv-carrito__meta">
+                    <span class="pdv-carrito__meta-ticket">
+                        #{{ $orden->numero }}
+                        @if($yaFueCobrada)
+                            <span class="ep-badge ep-badge--cobrado">COBRADO</span>
+                        @elseif($estaAnulada)
+                            <span class="ep-badge ep-badge--anulado">ANULADO</span>
+                        @endif
+                    </span>
+                    <span class="pdv-carrito__meta-fecha">
+                        @if($orden->tipo_origen === \App\Enums\TipoOrigenOrden::Delivery)
+                            Delivery{{ $orden->cliente_nombre ? ' · ' . Str::limit($orden->cliente_nombre, 14) : '' }}
+                        @elseif($orden->tipo_origen === \App\Enums\TipoOrigenOrden::Llevar)
+                            Llevar{{ $orden->cliente_nombre ? ' · ' . Str::limit($orden->cliente_nombre, 14) : '' }}
+                        @elseif($mesa)
+                            {{ $mesa->nombre }}{{ $mesa->piso ? ' · ' . $mesa->piso->nombre : '' }}
+                        @endif
+                    </span>
+                </div>
+
+                {{-- Acciones --}}
+                <div class="pdv-carrito__header-actions">
+                    @if(! $soloLectura)
+                        {{-- Reimprimir comanda --}}
+                        <button
+                            x-show="$store.hasLastComanda"
+                            style="display:none"
+                            class="pdv-carrito__icon-btn pdv-carrito__icon-btn--reprint"
+                            @click.stop="$dispatch('replay-last-comanda')"
+                            title="Reimprimir última comanda">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.169a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/>
+                            </svg>
+                        </button>
+
+                        {{-- Pre-cuenta --}}
+                        @if($count > 0)
+                        <button
+                            class="pdv-carrito__icon-btn pdv-carrito__icon-btn--reprint"
+                            wire:click="solicitarPreCuenta"
+                            wire:loading.attr="disabled"
+                            wire:target="solicitarPreCuenta"
+                            title="Pre-cuenta">
+                            <x-heroicon-o-banknotes wire:loading.remove wire:target="solicitarPreCuenta" style="width:.95rem;height:.95rem;flex-shrink:0;" />
+                            <svg wire:loading wire:target="solicitarPreCuenta" class="pdv-spinner" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-dasharray="28 56" stroke-linecap="round"/></svg>
+                        </button>
+                        @endif
+
+                        {{-- Anular --}}
+                        @can('restaurante.pedido.eliminar')
+                        <x-filament::modal width="sm" id="confirmar-anular" :close-by-clicking-away="false">
+                            <x-slot name="trigger">
+                                <button
+                                    class="pdv-carrito__icon-btn pdv-carrito__icon-btn--vaciar"
+                                    wire:loading.attr="disabled"
+                                    wire:target="anularPedido"
+                                    title="Anular pedido">
+                                    <x-heroicon-o-trash wire:loading.remove wire:target="anularPedido" style="width:.95rem;height:.95rem;flex-shrink:0;" />
+                                    <svg wire:loading wire:target="anularPedido" class="pdv-spinner" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-dasharray="28 56" stroke-linecap="round"/></svg>
+                                </button>
+                            </x-slot>
+                            <x-slot name="heading">Anular pedido</x-slot>
+                            <x-slot name="description">¿Anular todo el pedido? Esta acción no se puede deshacer.</x-slot>
+                            <x-slot name="footer">
+                                <div class="fi-modal-footer-actions">
+                                    <x-filament::button color="danger" wire:click="anularPedido" wire:loading.attr="disabled" wire:target="anularPedido" icon="heroicon-o-trash">
+                                        <span wire:loading.remove wire:target="anularPedido">Sí, anular</span>
+                                        <span wire:loading wire:target="anularPedido">Anulando…</span>
+                                    </x-filament::button>
+                                    <x-filament::button color="gray" x-on:click="$dispatch('close-modal', { id: 'confirmar-anular' })">Cancelar</x-filament::button>
+                                </div>
+                            </x-slot>
+                        </x-filament::modal>
+                        @endcan
+                    @endif
+
+                    <button class="pdv-carrito__cerrar-mobile" @click="carritoOpen = false" title="Cerrar">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
             </div>
 
             {{-- Aviso cambios pendientes --}}

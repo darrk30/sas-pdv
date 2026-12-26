@@ -19,6 +19,8 @@ class Promocion extends Model
         'nombre',
         'descripcion',
         'imagen',
+        'flayer_imagen',
+        'flayer_link',
         'precio',
         'codigo_promo',
         'limite_usos',

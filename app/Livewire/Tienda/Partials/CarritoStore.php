@@ -7,6 +7,7 @@ use App\Models\CarritoItem;
 use App\Models\ListaDeseo;
 use App\Models\Promocion;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -35,7 +36,13 @@ class CarritoStore extends Component
             $deseoItems = ListaDeseo::where('empresa_id', $this->empresaId)
                 ->where('user_id', $userId)
                 ->whereNotNull('producto_id')
-                ->get(['id', 'producto_id']);
+                ->with([
+                    'producto:id,nombre,logo,precio_venta,precio_con_descuento,porcentaje_descuento',
+                    'variante:id,producto_id',
+                    'variante.valores.valor:id,nombre,valor',
+                ])
+                ->latest()
+                ->get(['id', 'producto_id', 'variante_id']);
 
             $deseos = $deseoItems
                 ->pluck('producto_id')
@@ -48,6 +55,18 @@ class CarritoStore extends Component
             }
 
             $this->dispatch('deseo-count-actualizado', count: $deseoItems->count());
+
+            $deseoDetalle = $deseoItems->take(5)->map(fn($d) => [
+                'producto_id'    => $d->producto_id,
+                'nombre'         => $d->producto?->nombre,
+                'imagen'         => $d->producto?->logo ? Storage::url($d->producto->logo) : null,
+                'variante_nombre'=> $d->variante?->valores->map(fn($pav) => $pav->valor?->nombre ?? $pav->valor?->valor)->filter()->join(' / ') ?: null,
+                'precio'         => ($d->producto?->porcentaje_descuento > 0 && $d->producto?->precio_con_descuento)
+                                        ? (float) $d->producto->precio_con_descuento
+                                        : (float) ($d->producto?->precio_venta ?? 0),
+            ])->values()->toArray();
+
+            $this->dispatch('deseos-items-cargados', items: $deseoDetalle);
         }
     }
 
@@ -147,6 +166,18 @@ class CarritoStore extends Component
         $this->dispatch('carrito-actualizar-local', items: $this->getDbItems($carrito));
     }
 
+    #[On('browser:carrito-vaciar')]
+    public function vaciar(): void
+    {
+        if (! Auth::guard('cliente')->check()) return;
+
+        $carrito = Carrito::where('empresa_id', $this->empresaId)
+            ->where('user_id', Auth::guard('cliente')->id())
+            ->first();
+
+        $carrito?->items()->delete();
+    }
+
     #[On('browser:carrito-recargar')]
     public function recargar(): void
     {
@@ -191,8 +222,23 @@ class CarritoStore extends Component
             ->whereNotNull('producto_id')
             ->count();
 
+        $producto = \App\Models\Producto::select('id', 'nombre', 'logo', 'precio_venta', 'precio_con_descuento', 'porcentaje_descuento')->find($productoId);
+        $varianteNombre = null;
+        if ($varianteId) {
+            $variante = \App\Models\Variante::with('valores.valor:id,nombre,valor')->find($varianteId);
+            $varianteNombre = $variante?->valores->map(fn($pav) => $pav->valor?->nombre ?? $pav->valor?->valor)->filter()->join(' / ') ?: null;
+        }
         $this->dispatch('lista-deseos-actualizada', productoId: $productoId, enDeseos: true);
         $this->dispatch('deseo-count-actualizado', count: $count);
+        $this->dispatch('deseo-item-agregado', item: [
+            'producto_id'    => $productoId,
+            'nombre'         => $producto?->nombre,
+            'imagen'         => $producto?->logo ? Storage::url($producto->logo) : null,
+            'variante_nombre'=> $varianteNombre,
+            'precio'         => ($producto?->porcentaje_descuento > 0 && $producto?->precio_con_descuento)
+                                    ? (float) $producto->precio_con_descuento
+                                    : (float) ($producto?->precio_venta ?? 0),
+        ]);
         $this->dispatch('toast', mensaje: 'Agregado a tu lista de deseos', tipo: 'success');
     }
 
@@ -217,13 +263,33 @@ class CarritoStore extends Component
     private function getDbItems(Carrito $carrito): array
     {
         return $carrito->items()
-            ->get(['producto_id', 'variante_id', 'promocion_id', 'cantidad', 'precio_unitario'])
+            ->with([
+                'promocion:id,nombre,imagen',
+                'producto:id,nombre,logo',
+                'variante:id,imagen,producto_id',
+                'variante.producto:id,nombre,logo',
+                'variante.valores.valor:id,nombre,valor',
+            ])
+            ->get(['id', 'producto_id', 'variante_id', 'promocion_id', 'cantidad', 'precio_unitario'])
             ->map(fn(CarritoItem $i) => [
                 'producto_id'    => $i->producto_id,
                 'variante_id'    => $i->variante_id,
                 'promocion_id'   => $i->promocion_id,
                 'cantidad'       => (int) $i->cantidad,
                 'precio_unitario'=> (float) $i->precio_unitario,
+                'nombre'         => $i->promocion?->nombre
+                                    ?? $i->producto?->nombre
+                                    ?? $i->variante?->producto?->nombre,
+                'variante_nombre'=> $i->variante?->valores->map(fn($pav) => $pav->valor?->nombre ?? $pav->valor?->valor)->filter()->join(' / ') ?: null,
+                'imagen'         => $i->promocion?->imagen
+                                    ? Storage::url($i->promocion->imagen)
+                                    : ($i->producto?->logo
+                                        ? Storage::url($i->producto->logo)
+                                        : ($i->variante?->imagen
+                                            ? Storage::url($i->variante->imagen)
+                                            : ($i->variante?->producto?->logo
+                                                ? Storage::url($i->variante->producto->logo)
+                                                : null))),
             ])
             ->values()
             ->toArray();

@@ -20,24 +20,34 @@ html, body.fi-body { overflow: hidden; }
     65%  { box-shadow: 0 0 0 8px rgba(239,68,68,.0); }
     100% { box-shadow: 0 0 0 0   rgba(239,68,68,.0); }
 }
+/* ── Contenedor del campo nombre llevar ─────────────────────── */
+.pdv-np-llevar {
+    padding: 0.5rem 0.75rem 0;
+}
+
 .pdv-llevar-nombre-input {
-    background: rgba(255,255,255,.12);
+    background: var(--pdv-surface, #fff);
+    border: 1.5px solid var(--pdv-border, #e5e7eb);
     border-radius: .45rem;
-    padding: .28rem .6rem;
+    padding: .45rem .7rem;
     font-size: .82rem;
-    color: inherit;
+    color: var(--pdv-text, #111827);
     outline: none;
     width: 100%;
-    max-width: 230px;
+    max-width: 100%;
     font-family: inherit;
     transition: border-color .2s, box-shadow .2s;
 }
+.pdv-llevar-nombre-input:focus {
+    border-color: var(--pdv-primary, #6366f1);
+    box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+}
 .pdv-llevar-nombre-input--vacio {
-    border: 1.5px solid rgba(239,68,68,.75);
+    border-color: rgba(239,68,68,.75);
     animation: pdv-llevar-req 1.8s ease-out infinite;
 }
 .pdv-llevar-nombre-input--ok {
-    border: 1px solid rgba(255,255,255,.35);
+    border-color: var(--pdv-border, #e5e7eb);
     box-shadow: none;
     animation: none;
 }

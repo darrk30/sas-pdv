@@ -211,37 +211,36 @@
                             No hay métodos de pago disponibles para esta tienda.
                         </p>
                     @else
-                        <div class="chk__pago-grid">
+                        <div class="chk__pago-lista">
                         @foreach ($metodosPago as $mp)
                             <button type="button"
-                                    class="chk__pago-card {{ $chkMetodoPagoId === $mp->id ? 'chk__pago-card--sel' : '' }}"
+                                    class="chk__pago-row {{ $chkMetodoPagoId === $mp->id ? 'chk__pago-row--sel' : '' }}"
                                     wire:click="$set('chkMetodoPagoId', {{ $mp->id }})">
 
-                                <div class="chk__pago-card-top">
+                                <div class="chk__pago-row-icono">
                                     @if ($mp->imagen)
                                         <img src="{{ Storage::url($mp->imagen) }}"
-                                             alt="{{ $mp->nombre }}" class="chk__pago-card-img">
+                                             alt="{{ $mp->nombre }}" class="chk__pago-row-img">
                                     @else
-                                        <div class="chk__pago-card-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                 stroke-width="1.5" width="22" height="22">
-                                                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
-                                                <line x1="1" y1="10" x2="23" y2="10"/>
-                                            </svg>
-                                        </div>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="1.5" width="20" height="20">
+                                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                                            <line x1="1" y1="10" x2="23" y2="10"/>
+                                        </svg>
                                     @endif
-                                    <span class="chk__metodo-check chk__metodo-check--pago {{ $chkMetodoPagoId === $mp->id ? 'chk__metodo-check--sel' : '' }}"></span>
                                 </div>
 
-                                <span class="chk__pago-card-nombre">{{ $mp->nombre }}</span>
+                                <div class="chk__pago-row-info">
+                                    <span class="chk__pago-row-nombre">{{ $mp->nombre }}</span>
+                                    @if ($mp->descripcion)
+                                        <span class="chk__pago-row-desc">{!! $mp->descripcion !!}</span>
+                                    @endif
+                                    @if ($mp->requiere_referencia)
+                                        <span class="chk__pago-ref-badge">Requiere referencia</span>
+                                    @endif
+                                </div>
 
-                                @if ($mp->descripcion)
-                                    <span class="chk__pago-card-desc">{!! $mp->descripcion !!}</span>
-                                @endif
-
-                                @if ($mp->requiere_referencia)
-                                    <span class="chk__pago-ref-badge">Requiere ref.</span>
-                                @endif
+                                <span class="chk__metodo-check {{ $chkMetodoPagoId === $mp->id ? 'chk__metodo-check--sel' : '' }}"></span>
                             </button>
                         @endforeach
                         </div>

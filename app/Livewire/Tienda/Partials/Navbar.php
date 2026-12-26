@@ -15,7 +15,7 @@ class Navbar extends Component
     public function mount(): void
     {
         $empresa             = app('tienda.empresa');
-        $this->empresaNombre = $empresa->nombre ?? 'Tienda';
+        $this->empresaNombre = $empresa->name ?? $empresa->nombre ?? 'Tienda';
         $this->empresaLogo   = $empresa->logo
             ? Storage::url($empresa->logo)
             : '';

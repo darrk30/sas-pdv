@@ -3,10 +3,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 .site-footer {
-    background: #2d4a65;
-    color: #c9d5e0;
+    background: #0F172A;
+    color: rgba(255,255,255,.85);
     margin-top: auto;
     font-size: 0.875rem;
+    border-top: none;
 }
 
 /* ── Contenido principal ────────────────────────────────────── */
@@ -45,14 +46,14 @@
 
 .site-footer__rubro {
     font-size: 0.8rem;
-    color: #7a93a8;
+    color: rgba(255,255,255,.65);
     font-style: italic;
     margin-top: 0.5rem;
 }
 
 .site-footer__desc {
     font-size: 0.8125rem;
-    color: #a0b4c5;
+    color: rgba(255,255,255,.7);
     line-height: 1.6;
     margin: 0;
     max-width: 28rem;
@@ -72,15 +73,15 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 50%;
-    background: rgba(255,255,255,.08);
-    color: #a0b4c5;
+    background: rgba(255,255,255,.07);
+    color: #A89080;
     text-decoration: none;
     transition: background .15s, color .15s, transform .15s;
 }
 
 .site-footer__social:hover {
-    background: rgba(79,171,234,.2);
-    color: #4fabea;
+    background: rgba(255,255,255,.2);
+    color: #fff;
     transform: translateY(-2px);
 }
 
@@ -90,7 +91,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .08em;
-    color: #7a93a8;
+    color: rgba(255,255,255,.5);
     margin-bottom: 0.875rem;
 }
 
@@ -99,7 +100,7 @@
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    color: #c9d5e0;
+    color: rgba(255,255,255,.8);
     margin-bottom: 0.625rem;
     line-height: 1.5;
     font-size: 0.8375rem;
@@ -109,8 +110,7 @@
 .site-footer__dato-icon {
     flex-shrink: 0;
     margin-top: 0.2rem;
-    color: #4fabea;
-    opacity: 0.9;
+    color: rgba(255,255,255,.6);
 }
 
 .site-footer__dato--link {
@@ -127,7 +127,7 @@
 
 /* ── Barra inferior ─────────────────────────────────────────── */
 .site-footer__bottom {
-    border-top: 1px solid rgba(255,255,255,.08);
+    border-top: 1px solid rgba(255,255,255,.07);
     padding: 1rem 1.5rem;
     max-width: var(--contenido-max, 1280px);
     margin: 0 auto;
@@ -140,7 +140,7 @@
 
 .site-footer__copy {
     font-size: 0.78rem;
-    color: #6a8499;
+    color: rgba(255,255,255,.45);
 }
 
 .site-footer__powered {
@@ -148,27 +148,23 @@
     align-items: center;
     gap: 0.35rem;
     font-size: 0.78rem;
-    color: #7a93a8;
+    color: rgba(255,255,255,.5);
     text-decoration: none;
     transition: color .15s;
     white-space: nowrap;
 }
 
 .site-footer__powered strong {
-    color: #4fabea;
+    color: #fff;
     font-weight: 700;
 }
 
 .site-footer__powered:hover {
-    color: #c9d5e0;
-}
-
-.site-footer__powered:hover strong {
-    color: #7bb3e8;
+    color: rgba(255,255,255,.8);
 }
 
 .site-footer__powered-icon {
-    color: #4fabea;
+    color: rgba(255,255,255,.6);
     flex-shrink: 0;
 }
 

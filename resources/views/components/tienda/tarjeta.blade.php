@@ -114,8 +114,10 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'tarjeta']) }}
-     style="cursor:pointer"
-     @click="if (!$event.target.closest('button') && !$event.target.closest('.tarjeta__color')) Livewire.navigate('/producto/{{ $producto->id }}')"
+     @click="if (!girado && !$event.target.closest('button,.tarjeta__color,.tarjeta__imagen')) Livewire.navigate('/producto/{{ $producto->id }}')"
+     @click.outside="girado = false"
+     @cerrar-flip-tarjeta.window="girado = false"
+     :class="{ 'tarjeta--girada': girado }"
      x-data="{
          imagenes:      @js($imagenes->values()->all()),
          indiceGaleria: @js($indiceGaleria),
@@ -124,6 +126,7 @@
          colorSel: null,
          imgColor: null,
          hovering: false,
+         girado: false,
          tieneVariantes: @js($tieneVariantes),
          agotado: @js($productoAgotado),
          stockInicial: @js($stockDisp),
@@ -269,14 +272,21 @@
              window.dispatchEvent(new CustomEvent('abrir-modal-variante', { detail: this.modalProducto }));
          }
      }"
-     @mouseenter="entrar()"
+     @mouseenter="if (!girado) entrar()"
      @mouseleave="salir()">
+
+    <div class="tarjeta__inner">
+    <div class="tarjeta__frente">
+
+    {{-- Etiqueta ribbon (posición absoluta en esquina superior izq) --}}
+    <x-tienda.etiqueta-producto :etiqueta="$producto->etiqueta" />
 
     {{-- ── Imagen ──────────────────────────────────────────────── --}}
     <div class="tarjeta__imagen"
          @touchstart.passive="tocarInicio($event)"
          @touchmove.passive="tocarMover($event)"
-         @touchend.passive="tocarFin($event)">
+         @touchend.passive="tocarFin($event)"
+         @click.stop="if (!$event.target.closest('button')) { window.dispatchEvent(new CustomEvent('cerrar-flip-tarjeta')); girado = true; }">
 
         @if ($imagenes->isNotEmpty())
             {{-- Tira deslizable --}}
@@ -309,7 +319,7 @@
         @endif
 
         {{-- Flechas swiper --}}
-        <div class="tarjeta__nav" x-show="hovering && imagenes.length > 1 && !imgColor">
+        <div class="tarjeta__nav" x-show="hovering && !girado && imagenes.length > 1 && !imgColor">
             <button type="button" class="tarjeta__nav-btn" @click.prevent.stop="anterior()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
                     <path d="M15 18l-6-6 6-6"/>
@@ -323,7 +333,7 @@
         </div>
 
         {{-- Puntos --}}
-        <div class="tarjeta__dots" x-show="hovering && imagenes.length > 1 && !imgColor">
+        <div class="tarjeta__dots" x-show="hovering && !girado && imagenes.length > 1 && !imgColor">
             <template x-for="(_, i) in imagenes" :key="i">
                 <button
                     type="button"
@@ -334,11 +344,8 @@
             </template>
         </div>
 
-        {{-- Etiqueta del producto --}}
-        <x-tienda.etiqueta-producto :etiqueta="$producto->etiqueta" />
-
         {{-- ── Botones de acción ──────────────────────────────── --}}
-        <div class="tarjeta__acciones" x-show="hovering">
+        <div class="tarjeta__acciones">
 
             <button
                 type="button"
@@ -389,35 +396,20 @@
         @endif
 
         @if ($colores->isNotEmpty())
-            <div class="tarjeta__colores">
-                @foreach ($colores->take(7) as $color)
-                    <span
-                        class="tarjeta__color"
-                        :class="{ 'tarjeta__color--sel': colorSel === {{ $color->id }} }"
-                        style="background-color: {{ $color->valor }}"
-                        title="{{ $color->nombre }}"
-                        @click.prevent.stop="clickColor({{ $color->id }})"
-                    ></span>
-                @endforeach
-                @if ($colores->count() > 7)
-                    <span class="tarjeta__color-mas">+{{ $colores->count() - 7 }}</span>
-                @endif
-            </div>
-        @endif
-
-        {{-- Stock disponible --}}
-        @if ($producto->control_de_stock && !$producto->venta_sin_stock)
-            <p class="tarjeta__stock"
-               :class="{
-                   'tarjeta__stock--agotado': agotado || stockRestante === 0,
-                   'tarjeta__stock--bajo':   !agotado && stockRestante !== null && stockRestante > 0 && stockRestante <= 5
-               }"
-               x-text="(agotado || stockRestante === 0)
-                   ? 'Sin stock'
-                   : (stockRestante <= 5
-                       ? 'Últimas ' + stockRestante + ' unidades'
-                       : stockRestante + ' disponibles')"
-            ></p>
+        <div class="tarjeta__colores">
+            @foreach ($colores->take(7) as $color)
+                <span
+                    class="tarjeta__color"
+                    :class="{ 'tarjeta__color--sel': colorSel === {{ $color->id }} }"
+                    style="background-color: {{ $color->valor }}"
+                    title="{{ $color->nombre }}"
+                    @click.prevent.stop="clickColor({{ $color->id }})"
+                ></span>
+            @endforeach
+            @if ($colores->count() > 7)
+                <span class="tarjeta__color-mas">+{{ $colores->count() - 7 }}</span>
+            @endif
+        </div>
         @endif
 
         {{-- Precios --}}
@@ -436,21 +428,75 @@
             @endif
         </div>
 
-        {{-- Botón móvil: siempre visible debajo del precio --}}
+        {{-- Stock disponible --}}
+        <div class="tarjeta__stock"
+             :class="{
+                 'tarjeta__stock--agotado': @js($producto->control_de_stock && !$producto->venta_sin_stock) && (agotado || stockRestante === 0),
+                 'tarjeta__stock--bajo':   @js($producto->control_de_stock && !$producto->venta_sin_stock) && !agotado && stockRestante !== null && stockRestante > 0 && stockRestante <= 5
+             }">
+            @if ($producto->control_de_stock && !$producto->venta_sin_stock)
+            <span x-text="(agotado || stockRestante === 0)
+                ? 'Sin stock'
+                : (stockRestante <= 5
+                    ? 'Últimas ' + stockRestante + ' unidades'
+                    : stockRestante + ' disponibles')"></span>
+            @endif
+            <span class="tarjeta__flip-icono" title="Ver descripción"
+                  @click.stop="window.dispatchEvent(new CustomEvent('cerrar-flip-tarjeta')); girado = true">↻</span>
+        </div>
+
+        {{-- Botón móvil (sin hover no se ve el overlay) --}}
         <button
             type="button"
             class="tarjeta__btn-carrito tarjeta__btn-carrito--movil"
             :class="{ 'tarjeta__btn-carrito--agotado': agotado || stockRestante === 0 }"
             :disabled="agotado || stockRestante === 0"
-            :title="(agotado || stockRestante === 0) ? 'Sin stock' : (tieneVariantes ? 'Seleccionar opciones' : 'Agregar al carrito')"
             @click.prevent.stop="if (!agotado && stockRestante !== 0) agregarOModal($el)"
         >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-                <circle cx="9"  cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" style="flex-shrink:0">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
             </svg>
             <span x-text="(agotado || stockRestante === 0) ? 'Sin stock' : (tieneVariantes ? 'Ver opciones' : 'Agregar')"></span>
         </button>
 
-    </div>
+    </div>{{-- /.tarjeta__cuerpo --}}
+    </div>{{-- /.tarjeta__frente --}}
+
+    {{-- ── Reverso (descripción + acción) ────────────────────── --}}
+    <div class="tarjeta__reverso" @click.stop>
+        <div class="tarjeta__reverso-cuerpo">
+            @if ($producto->marca)
+                <span class="tarjeta__marca">{{ $producto->marca->nombre }}</span>
+            @endif
+            <h3 class="tarjeta__reverso-nombre">{{ $producto->nombre }}</h3>
+            <p class="tarjeta__reverso-desc">
+                @if (!empty($producto->descripcion))
+                    {{ strip_tags($producto->descripcion) }}
+                @else
+                    Sin descripción disponible.
+                @endif
+            </p>
+            <div class="tarjeta__reverso-precio">
+                @if ($tieneExtra)desde @endif
+                S/&nbsp;{{ fmt_precio($precioFinal) }}
+                @if ($tieneDescuento && $pct > 0)
+                    <span class="tarjeta__badge-oferta">-{{ $pctFormateado }}%</span>
+                @endif
+            </div>
+        </div>
+        <div class="tarjeta__reverso-acciones">
+            <button type="button" class="tarjeta__reverso-cerrar"
+                    @click.stop="girado = false" title="Cerrar">✕</button>
+            <button type="button"
+                class="tarjeta__reverso-agregar"
+                :class="{ 'tarjeta__btn-carrito--agotado': agotado || stockRestante === 0 }"
+                :disabled="agotado || stockRestante === 0"
+                @click.stop="if (!agotado && stockRestante !== 0) { agregarOModal($el); girado = false; }">
+                <span x-text="(agotado || stockRestante === 0) ? 'Sin stock' : (tieneVariantes ? 'Ver opciones' : 'Agregar al carrito')"></span>
+            </button>
+        </div>
+    </div>{{-- /.tarjeta__reverso --}}
+
+    </div>{{-- /.tarjeta__inner --}}
 </div>

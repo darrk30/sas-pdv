@@ -2,54 +2,22 @@
 
     <link rel="stylesheet" href="{{ asset('css/punto-de-venta.css') }}?v={{ filemtime(public_path('css/punto-de-venta.css')) }}">
 
+    <script>
+        try { localStorage.setItem('isOpen', 'false'); localStorage.setItem('isOpenDesktop', 'false'); } catch(e) {}
+        document.addEventListener('alpine:initialized', function() {
+            try { if (window.Alpine) Alpine.store('sidebar').close(); } catch(e) {}
+        });
+    </script>
+
     <div class="pdv-root">
-
-    {{-- ══ HEADER ══ --}}
-    <div class="pdv-header">
-        <div class="pdv-header__left">
-            <p class="pdv-header__titulo">Punto de Venta</p>
-            <p class="pdv-header__sub">Cajero: {{ auth()->user()->name }}</p>
-        </div>
-
-        <div class="pdv-header__right">
-            {{-- Botón reimprimir último ticket --}}
-            @if($ultimaVentaId)
-            <div class="pdv-reprint-wrap" x-data="{ hover: false }"
-                 @pdv-reprint-browser.window="(function(){ var f = document.getElementById('pdv-reprint-frame'); if (f && f.contentWindow) f.contentWindow.print(); })()">
-                <button
-                    type="button"
-                    class="pdv-reprint-btn"
-                    @mouseenter="hover = true"
-                    @mouseleave="hover = false"
-                    wire:click="reimprimirDirecto"
-                    wire:loading.attr="disabled"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.169a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/>
-                    </svg>
-                </button>
-                <div class="pdv-reprint-tooltip" x-show="hover" style="display:none">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="11" height="11">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.169a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/>
-                    </svg>
-                    Reimprimir {{ $ultimaVentaNumero }}
-                </div>
-            </div>
-            @endif
-            <div class="pdv-header__right-text">
-                <p class="pdv-header__venta">Venta #{{ $this->getNumeroPreview() }}</p>
-                <p class="pdv-header__fecha">{{ now()->format('d/m/Y  H:i') }}</p>
-            </div>
-        </div>
-    </div>
 
     {{-- Iframe oculto para reimpresión del último ticket --}}
     @if($ultimaVentaId)
     <iframe
         id="pdv-reprint-frame"
         src="{{ route('pdv.ticket.venta', $ultimaVentaId) }}"
-        style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;border:0;"
-    ></iframe>
+        style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;border:0;">
+    </iframe>
     @endif
 
     <div class="pdv-wrap"
@@ -211,7 +179,8 @@
             carrito = _me;
             Alpine.store('carritoResumen', $event.detail.resumen)"
          @product-selected.window="addToCart($event.detail[0] ?? $event.detail)"
-         @pdv-abrir-variantes.window="Alpine.store('vm') && Alpine.store('vm').abrir($event.detail.data, $event.detail.precioLista)">
+         @pdv-abrir-variantes.window="Alpine.store('vm') && Alpine.store('vm').abrir($event.detail.data, $event.detail.precioLista)"
+         @pdv-reprint-browser.window="(function(){ var f = document.getElementById('pdv-reprint-frame'); if (f && f.contentWindow) f.contentWindow.print(); })()">
 
         {{-- ══ ÁREA DE PRODUCTOS (izquierda) ══ --}}
         <livewire:pdv.product-catalog
@@ -235,15 +204,45 @@
 
             {{-- Header carrito --}}
             <div class="pdv-carrito__header">
+                {{-- Ícono + count --}}
                 <div class="pdv-carrito__titulo">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/>
                     </svg>
-                    Carrito
                     <span class="pdv-carrito__count" x-show="itemCount > 0" x-text="itemCount" style="display:none"></span>
                 </div>
+
+                {{-- Número de ticket + fecha (centro) --}}
+                <div class="pdv-carrito__meta">
+                    <span class="pdv-carrito__meta-ticket">{{ $this->getNumeroPreview() }}</span>
+                    <span class="pdv-carrito__meta-fecha">{{ now()->format('d/m/Y H:i') }}</span>
+                </div>
+
+                {{-- Acciones --}}
                 <div class="pdv-carrito__header-actions">
-                    <button class="pdv-carrito__vaciar" x-show="!carritoVacio" @click="vaciar()" style="display:none" type="button">Vaciar</button>
+                    @if($ultimaVentaId)
+                    <button
+                        type="button"
+                        class="pdv-carrito__icon-btn pdv-carrito__icon-btn--reprint"
+                        wire:click="reimprimirDirecto"
+                        wire:loading.attr="disabled"
+                        title="Reimprimir {{ $ultimaVentaNumero }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.169a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/>
+                        </svg>
+                    </button>
+                    @endif
+                    <button
+                        class="pdv-carrito__icon-btn pdv-carrito__icon-btn--vaciar"
+                        x-show="!carritoVacio"
+                        @click="vaciar()"
+                        style="display:none"
+                        type="button"
+                        title="Vaciar carrito">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                        </svg>
+                    </button>
                     <button class="pdv-carrito__cerrar-mobile" @click="carritoOpen = false" title="Cerrar">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
@@ -332,7 +331,6 @@
                         @if(! $disponible) disabled @endif
                         title="{{ ! $disponible ? 'Sin serie activa' : '' }}"
                     >
-                        <span class="pdv-comp-btn__label">{{ $c['label'] }}</span>
                         <span class="pdv-comp-btn__serie">{{ $serie?->serie ?? 'Sin serie' }}</span>
                         @if($invalido)
                             <span class="pdv-comp-btn__alerta">Requiere RUC</span>
@@ -458,10 +456,6 @@
 
             <div class="pdv-carrito__footer" x-show="!carritoVacio" style="display:none">
                 <div class="pdv-carrito__totales">
-                    <div class="pdv-carrito__fila">
-                        <span class="pdv-carrito__label" x-text="itemCount + ' ítems'"></span>
-                        <span class="pdv-carrito__sublabel">Subtotal</span>
-                    </div>
                     <div class="pdv-carrito__fila">
                         <span class="pdv-carrito__total-label">Total</span>
                         <span class="pdv-carrito__total-monto" x-text="'S/ ' + fmtPrecio(carritoTotal)"></span>

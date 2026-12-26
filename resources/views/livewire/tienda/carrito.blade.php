@@ -1,5 +1,5 @@
 ﻿@push('styles')
-<link rel="stylesheet" href="{{ asset('tienda/css/checkout.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('tienda/css/checkout.css') }}?v=9">
 @endpush
 
 <div
