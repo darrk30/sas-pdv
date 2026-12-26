@@ -260,6 +260,9 @@ class ProductCatalog extends Component
         return Categoria::where('empresa_id', Filament::getTenant()->id)
             ->where('estado', true)
             ->where('activo_en_pdv', true)
+            ->whereNull('parent_id')
+            ->with(['hijos' => fn($q) => $q->where('estado', true)->where('activo_en_pdv', true)->orderBy('orden')->orderBy('nombre')
+                ->with(['hijos' => fn($q) => $q->where('estado', true)->where('activo_en_pdv', true)->orderBy('orden')->orderBy('nombre')])])
             ->orderBy('orden')
             ->orderBy('nombre')
             ->get(['id', 'nombre']);
@@ -303,7 +306,9 @@ class ProductCatalog extends Component
         }
 
         if ($this->categoriaId !== null) {
-            $query->where('categoria_id', $this->categoriaId);
+            $cat = Categoria::with('hijos.hijos')->find($this->categoriaId);
+            $ids = $cat ? $cat->descendantIds() : [$this->categoriaId];
+            $query->whereIn('categoria_id', $ids);
         }
 
         // Stock cacheado 30s por empresa — se guarda como array para compatibilidad con Redis

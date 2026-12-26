@@ -18,7 +18,6 @@
              sy: 0,
              dragging: false,
              desdeHeader: false,
-
              tStart(e) {
                  this.sy       = e.touches[0].clientY;
                  this.dy       = 0;
@@ -54,23 +53,18 @@
          @touchend.passive="tEnd()"
     >
 
-        {{-- Drag indicator (visible solo en móvil) --}}
+        {{-- Drag indicator (solo móvil) --}}
         <div class="modal-var__drag"></div>
 
-        {{-- Header --}}
+        {{-- Botón cerrar (posición absoluta) --}}
+        <button type="button" class="modal-var__cerrar" @click="cerrar()" title="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+                <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+        </button>
+
+        {{-- Header: imagen + meta (nombre + precio) --}}
         <div class="modal-var__header">
-            <h2 class="modal-var__titulo" x-text="producto?.nombre ?? ''"></h2>
-            <button type="button" class="modal-var__cerrar" @click="cerrar()" title="Cerrar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
-                    <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-
-        {{-- Cuerpo --}}
-        <div class="modal-var__cuerpo">
-
-            {{-- Imagen del producto / variante --}}
             <div class="modal-var__imagen">
                 <img x-ref="imgPreview"
                      :src="imgPreview"
@@ -78,18 +72,47 @@
                      alt=""
                      class="modal-var__img">
                 <div class="modal-var__sin-img" x-show="!imgPreview">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" width="36" height="36" style="color:#d1d5db">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" width="32" height="32" style="color:#d1d5db">
                         <rect x="3" y="3" width="18" height="18" rx="1.5"/>
                         <circle cx="8.5" cy="8.5" r="1.5"/>
                         <path d="m21 15-5-5L5 21"/>
                     </svg>
                 </div>
             </div>
+            <div class="modal-var__meta">
+                <h2 class="modal-var__titulo" x-text="producto?.nombre ?? ''"></h2>
+                <div class="modal-var__precio-wrap">
+                    <span class="modal-var__precio">S/ <span x-text="fmtPrecio(parseFloat(precioActual) * cantidad)"></span></span>
+                    <span class="modal-var__precio-unit"
+                          x-show="cantidad > 1"
+                          x-text="`c/u S/ ${fmtPrecio(precioActual)}`"></span>
+                </div>
+            </div>
+        </div>
 
-            {{-- Grupos de atributos --}}
-            <div class="modal-var__atributos"
-                 x-data="{ descAbierta: false, descDesborda: false }"
-                 x-effect="producto?.descripcion && $nextTick(() => { const el = $el.querySelector('.modal-var__desc'); if (el) descDesborda = el.scrollHeight > el.clientHeight + 2 })">
+        {{-- Descripción (opcional) --}}
+        <div
+            x-data="{ descAbierta: false, descDesborda: false }"
+            x-effect="producto?.descripcion && $nextTick(() => { const el = $el.querySelector('.modal-var__desc'); if (el) descDesborda = el.scrollHeight > el.clientHeight + 2 })"
+        >
+            <template x-if="producto?.descripcion">
+                <div class="modal-var__desc-wrap">
+                    <div class="modal-var__desc"
+                         :class="{ 'modal-var__desc--truncada': !descAbierta }"
+                         x-html="producto.descripcion"></div>
+                    <button type="button"
+                            class="modal-var__desc-toggle"
+                            x-show="descDesborda || descAbierta"
+                            @click="descAbierta = !descAbierta"
+                            x-text="descAbierta ? 'Ver menos' : 'Ver más'">
+                    </button>
+                </div>
+            </template>
+        </div>
+
+        {{-- Cuerpo: atributos --}}
+        <div class="modal-var__cuerpo">
+            <div class="modal-var__atributos">
                 <template x-if="producto">
                     <div>
                         <template x-for="attr in producto.atributos" :key="attr.id">
@@ -104,7 +127,7 @@
                                     <template x-for="val in attr.valores" :key="val.id">
                                         <div :class="attr.tipo === 'color' ? 'modal-var__color-item' : 'modal-var__item'">
 
-                                            {{-- Botón color (círculo) — x-if elimina del DOM para evitar bug de display:contents --}}
+                                            {{-- Botón color --}}
                                             <template x-if="attr.tipo === 'color'">
                                                 <button
                                                     type="button"
@@ -120,7 +143,7 @@
                                                 ></button>
                                             </template>
 
-                                            {{-- Botón texto (talla, material, etc.) --}}
+                                            {{-- Botón texto --}}
                                             <template x-if="attr.tipo !== 'color'">
                                                 <button
                                                     type="button"
@@ -142,12 +165,10 @@
                                                 </button>
                                             </template>
 
-                                            {{-- Precio extra debajo del círculo de color --}}
+                                            {{-- Tooltip precio extra en colores --}}
                                             <template x-if="attr.tipo === 'color' && val.precio_adicional > 0 && !producto.comparteStock">
-                                                <span
-                                                    class="modal-var__extra-badge"
-                                                    x-text="`+S/ ${fmtPrecio(val.precio_adicional)}`"
-                                                ></span>
+                                                <span class="modal-var__color-tooltip"
+                                                      x-text="`+S/ ${fmtPrecio(val.precio_adicional)}`"></span>
                                             </template>
 
                                         </div>
@@ -166,35 +187,11 @@
                         </p>
                     </div>
                 </template>
-
-                {{-- Descripción del producto --}}
-                <template x-if="producto?.descripcion">
-                    <div class="modal-var__desc-wrap">
-                        <div class="modal-var__desc"
-                             :class="{ 'modal-var__desc--truncada': !descAbierta }"
-                             x-html="producto.descripcion"></div>
-                        <button type="button"
-                                class="modal-var__desc-toggle"
-                                x-show="descDesborda || descAbierta"
-                                @click="descAbierta = !descAbierta"
-                                x-text="descAbierta ? 'Ver menos' : 'Ver más'">
-                        </button>
-                    </div>
-                </template>
             </div>
-
         </div>
 
-        {{-- Footer --}}
+        {{-- Footer: cantidad + botones --}}
         <div class="modal-var__footer">
-
-            {{-- Precio --}}
-            <div class="modal-var__precio">
-                S/ <span x-text="fmtPrecio(parseFloat(precioActual) * cantidad)"></span>
-                <span class="modal-var__precio-unit"
-                      x-show="cantidad > 1"
-                      x-text="`c/u S/ ${fmtPrecio(precioActual)}`"></span>
-            </div>
 
             {{-- Cantidad --}}
             <div class="modal-var__cant">
@@ -207,7 +204,7 @@
                         :disabled="stockRestantePromo !== null && cantidad >= stockRestantePromo">+</button>
             </div>
 
-            {{-- Botones acción --}}
+            {{-- Botones --}}
             <div class="modal-var__botones">
                 <button
                     type="button"

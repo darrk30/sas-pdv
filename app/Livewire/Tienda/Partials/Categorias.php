@@ -30,11 +30,18 @@ class Categorias extends Component
         $categorias = Categoria::where('empresa_id', $this->empresaId)
             ->where('estado', true)
             ->where('activo_en_catalogo', true)
+            ->whereNull('parent_id')
+            ->with(['hijosActivos' => fn($q) => $q->where('activo_en_catalogo', true)
+                ->withCount(['productos' => fn($q) => $q->where('estado', 'activo')->where('visible_en_carta', true)])
+                ->with(['hijosActivos' => fn($q) => $q->where('activo_en_catalogo', true)
+                    ->withCount(['productos' => fn($q) => $q->where('estado', 'activo')->where('visible_en_carta', true)])])])
+            ->withCount(['productos' => fn($q) => $q->where('estado', 'activo')->where('visible_en_carta', true)])
             ->orderBy('orden')
             ->orderBy('nombre')
-            ->withCount(['productos' => fn($q) => $q->where('estado', 'activo')->where('visible_en_carta', true)])
             ->get(['id', 'nombre', 'imagen_url', 'orden']);
 
-        return view('livewire.tienda.partials.categorias', compact('categorias'));
+        $tieneAnidadas = $categorias->contains(fn($c) => $c->hijosActivos->isNotEmpty());
+
+        return view('livewire.tienda.partials.categorias', compact('categorias', 'tieneAnidadas'));
     }
 }

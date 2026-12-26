@@ -174,6 +174,30 @@ class PromocionForm
                             ->minItems(1),
                     ]),
 
+                // ── TAB: FLAYER ──────────────────────────────────────────
+                Tab::make('Flayer publicitario')
+                    ->icon('heroicon-o-megaphone')
+                    ->schema([
+                        FileUpload::make('flayer_imagen')
+                            ->label('Imagen del flayer')
+                            ->helperText('Se mostrará como banner flotante al entrar a la tienda (1 segundo después). Recomendado: 480×480 px o 480×600 px.')
+                            ->image()
+                            ->directory('flayers')
+                            ->optimize('webp', 90)
+                            ->maxImageWidth(1200)
+                            ->imageEditor()
+                            ->nullable()
+                            ->columnSpanFull(),
+
+                        TextInput::make('flayer_link')
+                            ->label('Enlace al hacer clic')
+                            ->helperText('URL a la que lleva el banner. Puede ser una página externa, /catalogo, /promo/1, etc.')
+                            ->url()
+                            ->nullable()
+                            ->placeholder('https://... o /catalogo')
+                            ->columnSpanFull(),
+                    ]),
+
                 // ── TAB: REGLAS ──────────────────────────────────────────
                 Tab::make('Reglas')
                     ->icon('heroicon-o-shield-check')

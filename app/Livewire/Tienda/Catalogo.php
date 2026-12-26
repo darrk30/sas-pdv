@@ -24,6 +24,9 @@ class Catalogo extends Component
 
     public int $empresaId = 0;
 
+    /** @var array<int, array{imagen: string, link: string|null, nombre: string}> */
+    public array $flayers = [];
+
     #[Url(as: 'q', history: true)]
     public string $buscar = '';
 
@@ -33,9 +36,44 @@ class Catalogo extends Component
     #[Url(as: 'cat', history: true)]
     public int $categoriaId = 0;
 
+    #[Url(as: 'orden', history: true)]
+    public string $ordenar = '';
+
+    public function updatingOrdenar(): void { $this->resetPage(); }
+
     public function mount(): void
     {
         $this->empresaId = app('tienda.empresa')->id;
+        $this->flayers   = $this->cargarFlayers();
+    }
+
+    private function cargarFlayers(): array
+    {
+        $hoy       = Carbon::today()->toDateString();
+        $diaSemana = (string) Carbon::now()->dayOfWeekIso;
+
+        return Promocion::where('empresa_id', $this->empresaId)
+            ->where('estado', EstadoPromocion::Activo)
+            ->whereNotNull('flayer_imagen')
+            ->where(fn($q) => $q->whereNull('fecha_inicio')->orWhere('fecha_inicio', '<=', $hoy))
+            ->where(fn($q) => $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', $hoy))
+            ->get()
+            ->filter(function (Promocion $p) use ($diaSemana) {
+                if (! empty($p->dias_semana) && ! in_array($diaSemana, array_map('strval', $p->dias_semana))) {
+                    return false;
+                }
+                if ($p->limite_usos !== null && $p->usos_actuales >= $p->limite_usos) {
+                    return false;
+                }
+                return true;
+            })
+            ->values()
+            ->map(fn(Promocion $p) => [
+                'imagen' => asset('storage/' . $p->flayer_imagen),
+                'link'   => $p->flayer_link,
+                'nombre' => $p->nombre,
+            ])
+            ->all();
     }
 
     public function updatingPage(): void        { $this->dispatch('scroll-top'); }
@@ -54,6 +92,7 @@ class Catalogo extends Component
     {
         $this->buscar = trim($q);
         $this->resetPage();
+        $this->dispatch('scroll-top');
     }
     public function updatingMarcaId(): void   { $this->resetPage(); }
     public function updatingCategoriaId(): void { $this->resetPage(); }
@@ -87,7 +126,11 @@ class Catalogo extends Component
                 );
             })
             ->when($this->marcaId,     fn($q) => $q->where('marca_id', $this->marcaId))
-            ->when($this->categoriaId, fn($q) => $q->where('categoria_id', $this->categoriaId))
+            ->when($this->categoriaId, function ($q) {
+                $cat = Categoria::with('hijos.hijos')->find($this->categoriaId);
+                $ids = $cat ? $cat->descendantIds() : [$this->categoriaId];
+                return $q->whereIn('categoria_id', $ids);
+            })
             ->where(fn($q) => $q
                 ->whereNull('categoria_id')
                 ->orWhereHas('categoria', fn($cq) => $cq->where('estado', true)->where('activo_en_catalogo', true))
@@ -133,17 +176,30 @@ class Catalogo extends Component
                     ELSE 1
                 END ASC
             ')
-            ->orderBy('productos.orden')
-            ->orderBy('productos.nombre')
+            ->when($this->ordenar === 'asc',  fn($q) => $q->orderBy('productos.precio_venta', 'asc'))
+            ->when($this->ordenar === 'desc', fn($q) => $q->orderBy('productos.precio_venta', 'desc'))
+            ->when(!$this->ordenar, fn($q) => $q->orderBy('productos.orden')->orderBy('productos.nombre'))
             ->paginate(24);
 
         $marcaActiva = $this->marcaId
             ? Cache::remember("tienda_marca_{$this->marcaId}", 600, fn () => Marca::find($this->marcaId)?->nombre)
             : null;
 
-        $categoriaActiva = $this->categoriaId
-            ? Cache::remember("tienda_cat_{$this->categoriaId}", 600, fn () => Categoria::find($this->categoriaId)?->nombre)
-            : null;
+        $categoriaBreadcrumb = [];
+        $categoriaActiva = null;
+        if ($this->categoriaId) {
+            $breadcrumb = Cache::remember("tienda_cat_path_{$this->categoriaId}", 600, function () {
+                $nombres = [];
+                $cat = Categoria::find($this->categoriaId);
+                while ($cat) {
+                    array_unshift($nombres, $cat->nombre);
+                    $cat = $cat->parent_id ? Categoria::find($cat->parent_id) : null;
+                }
+                return $nombres;
+            });
+            $categoriaBreadcrumb = $breadcrumb;
+            $categoriaActiva = end($breadcrumb) ?: null;
+        }
 
         $tieneCategorias = Cache::remember("tienda_tiene_cats_{$this->empresaId}", 300, fn () =>
             Categoria::where('empresa_id', $this->empresaId)->where('estado', true)->where('activo_en_catalogo', true)->exists()
@@ -166,8 +222,9 @@ class Catalogo extends Component
                 ->values()
             : collect();
 
+        $ordenar = $this->ordenar;
         return view('livewire.tienda.catalogo', compact(
-            'productos', 'promociones', 'marcaActiva', 'categoriaActiva', 'tieneCategorias'
+            'productos', 'promociones', 'marcaActiva', 'categoriaActiva', 'tieneCategorias', 'ordenar', 'categoriaBreadcrumb'
         ));
     }
 }

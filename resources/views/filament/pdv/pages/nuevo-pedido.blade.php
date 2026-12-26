@@ -2,6 +2,13 @@
 
 <link rel="stylesheet" href="{{ asset('css/punto-de-venta.css') }}?v={{ filemtime(public_path('css/punto-de-venta.css')) }}">
 
+<script>
+    try { localStorage.setItem('isOpen', 'false'); localStorage.setItem('isOpenDesktop', 'false'); } catch(e) {}
+    document.addEventListener('alpine:initialized', function() {
+        try { if (window.Alpine) Alpine.store('sidebar').close(); } catch(e) {}
+    });
+</script>
+
 @php
     $mesa              = $mesaId ? \App\Models\Mesa::with('piso')->find($mesaId) : null;
     $usuariosRepartidor = $esDelivery ? $this->getUsuariosRepartidor() : [];
@@ -174,55 +181,6 @@
 </div>
 
 <div class="pdv-root">
-
-    {{-- ══ HEADER ══ --}}
-    <div class="pdv-header">
-        <div class="pdv-header__left">
-            <p class="pdv-header__titulo">
-                @if($esDelivery)
-                    <x-heroicon-o-truck style="width:1.1rem;height:1.1rem;display:inline;vertical-align:middle;margin-right:.3rem;" />
-                    Delivery
-                @elseif($esLlevar)
-                    <x-heroicon-o-shopping-bag style="width:1.1rem;height:1.1rem;display:inline;vertical-align:middle;margin-right:.3rem;" />
-                    Para llevar
-                @else
-                    Nuevo Pedido
-                @endif
-            </p>
-            <p class="pdv-header__sub">
-                @if($esDelivery)
-                    Nueva orden a domicilio
-                @elseif($esLlevar)
-                    <input
-                        wire:model.live="clienteConcepto"
-                        type="text"
-                        placeholder="Nombre del cliente *"
-                        required
-                        class="pdv-llevar-nombre-input"
-                        x-bind:class="!$wire.clienteConcepto?.trim() ? 'pdv-llevar-nombre-input--vacio' : 'pdv-llevar-nombre-input--ok'"
-                    />
-                @elseif($mesa)
-                    Mesa: <strong>{{ $mesa->nombre }}</strong>
-                    @if($mesa->piso) · {{ $mesa->piso->nombre }} @endif
-                @endif
-            </p>
-        </div>
-        <div class="pdv-header__right">
-            <div class="pdv-header__right-text">
-                <p class="pdv-header__fecha">{{ now()->format('d/m/Y  H:i') }}</p>
-                <p class="pdv-header__sub">Mozo: {{ auth()->user()->name }}</p>
-            </div>
-                <button
-                    x-show="$store.hasLastComanda"
-                    style="display:none;margin-left:.5rem;"
-                    class="ep-btn ep-btn--icon"
-                    @click.stop="$dispatch('replay-last-comanda')"
-                    title="Reimprimir última comanda"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.875 1.5C6.839 1.5 6 2.34 6 3.375v2.99c-.426.053-.851.11-1.274.174-1.454.218-2.476 1.483-2.476 2.917v6.294a3 3 0 0 0 3 3h.27l-.155 1.705A1.875 1.875 0 0 0 7.232 22.5h9.536a1.875 1.875 0 0 0 1.867-2.045l-.155-1.705h.27a3 3 0 0 0 3-3V9.456c0-1.434-1.022-2.7-2.476-2.917A48.716 48.716 0 0 0 18 6.366V3.375c0-1.036-.84-1.875-1.875-1.875h-8.25ZM16.5 6.205v-2.83A.375.375 0 0 0 16.125 3h-8.25a.375.375 0 0 0-.375.375v2.83a49.353 49.353 0 0 1 9 0Zm-.217 8.265c.178.018.317.16.333.337l.526 5.784a.375.375 0 0 1-.374.409H7.232a.375.375 0 0 1-.374-.409l.526-5.784a.337.337 0 0 1 .333-.337 41.741 41.741 0 0 1 8.566 0Zm.967-3.97a.75.75 0 0 1 .75-.75h.008a.75.75 0 0 1 .75.75v.008a.75.75 0 0 1-.75.75H18a.75.75 0 0 1-.75-.75V10.5ZM15 9.75a.75.75 0 0 0-.75.75v.008c0 .414.336.75.75.75h.008a.75.75 0 0 0 .75-.75V10.5a.75.75 0 0 0-.75-.75H15Z" clip-rule="evenodd"/></svg>
-                </button>
-        </div>
-    </div>
 
     {{-- ══ CARRITO ALPINE — gestión 100% client-side ══ --}}
     <div class="pdv-wrap"
@@ -431,18 +389,70 @@
         <div class="pdv-carrito" :class="{ 'pdv-carrito--open': carritoOpen }">
 
             <div class="pdv-carrito__header">
+                {{-- Ícono pedido + count --}}
                 <div class="pdv-carrito__titulo">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.502 6h7.128A3.375 3.375 0 0 1 18 9.375v9.375a3 3 0 0 0 3-3V6.108c0-1.505-1.125-2.811-2.664-2.94a48.972 48.972 0 0 0-.673-.05A3 3 0 0 0 15 1.5h-1.5a3 3 0 0 0-2.663 1.618c-.225.015-.45.032-.673.05C8.662 3.295 7.554 4.542 7.502 6ZM13.5 3A1.5 1.5 0 0 0 12 4.5h4.5A1.5 1.5 0 0 0 15 3h-1.5Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M3 9.375C3 8.339 3.84 7.5 4.875 7.5h9.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-9.75A1.875 1.875 0 0 1 3 20.625V9.375Z" clip-rule="evenodd"/></svg>
-                    Pedido
-                    <span class="pdv-carrito__count" x-show="count > 0" x-text="Math.round(count)"></span>
+                    <span class="pdv-carrito__count" x-show="count > 0" x-text="Math.round(count)" style="display:none"></span>
                 </div>
+
+                {{-- Mesa / tipo + fecha --}}
+                <div class="pdv-carrito__meta">
+                    <span class="pdv-carrito__meta-ticket">
+                        @if($esDelivery)
+                            Delivery
+                        @elseif($esLlevar)
+                            Para llevar
+                        @elseif($mesa)
+                            {{ $mesa->nombre }}@if($mesa->piso) · {{ $mesa->piso->nombre }}@endif
+                        @else
+                            Pedido
+                        @endif
+                    </span>
+                    <span class="pdv-carrito__meta-fecha">{{ now()->format('d/m/Y H:i') }}</span>
+                </div>
+
+                {{-- Acciones --}}
                 <div class="pdv-carrito__header-actions">
-                    <button class="pdv-carrito__vaciar" x-show="!isEmpty" @click="vaciar()">Vaciar</button>
-                    <button class="pdv-carrito__cerrar-mobile" @click="carritoOpen = false">
+                    <button
+                        x-show="$store.hasLastComanda"
+                        style="display:none"
+                        class="pdv-carrito__icon-btn pdv-carrito__icon-btn--reprint"
+                        @click.stop="$dispatch('replay-last-comanda')"
+                        title="Reimprimir última comanda">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.169a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/>
+                        </svg>
+                    </button>
+                    <button
+                        class="pdv-carrito__icon-btn pdv-carrito__icon-btn--vaciar"
+                        x-show="!isEmpty"
+                        @click="vaciar()"
+                        style="display:none"
+                        type="button"
+                        title="Vaciar pedido">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                        </svg>
+                    </button>
+                    <button class="pdv-carrito__cerrar-mobile" @click="carritoOpen = false" title="Cerrar">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
             </div>
+
+            {{-- Campo nombre para llevar --}}
+            @if($esLlevar)
+            <div class="pdv-np-llevar">
+                <input
+                    wire:model.live="clienteConcepto"
+                    type="text"
+                    placeholder="Nombre del cliente *"
+                    required
+                    class="pdv-llevar-nombre-input"
+                    x-bind:class="!$wire.clienteConcepto?.trim() ? 'pdv-llevar-nombre-input--vacio' : 'pdv-llevar-nombre-input--ok'"
+                />
+            </div>
+            @endif
 
             {{-- Lista de ítems (Alpine x-for — sin round-trips) --}}
             <div class="pdv-carrito__lista">

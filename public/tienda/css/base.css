@@ -6,20 +6,25 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    overflow-x: hidden;
 }
 
 :root {
-    /* Colores */
-    --color-primario:    #4fabea;
-    --color-primario-h:  #3a95d9;
-    --color-fondo:       #f9fafb;
-    --color-fondo-card:  #ffffff;
-    --color-fondo-alt:   #f3f4f6;
-    --color-texto:       #1e2d3d;
-    --color-texto-2:     #374151;
-    --color-texto-muted: #6b7280;
-    --color-borde:       #e5e7eb;
-    --color-borde-dark:  #d1d5db;
+    /* Colores — Slate & Coral */
+    --color-primario:    #EA580C;
+    --color-primario-h:  #FB923C;
+    --color-fondo:       #F8FAFC;
+    --color-fondo-card:  #FFFFFF;
+    --color-fondo-alt:   #F1F5F9;
+    --color-texto:       #0F172A;
+    --color-texto-2:     #334155;
+    --color-texto-muted: #64748B;
+    --color-borde:       #E2E8F0;
+    --color-borde-dark:  #CBD5E1;
     --color-peligro:     #dc2626;
 
     /* Forma */
@@ -30,17 +35,30 @@
     --sombra-xs: 0 1px 2px rgba(0,0,0,.05);
     --sombra-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
     --sombra-md: 0 4px 16px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+    --sombra-lg: 0 12px 36px rgba(0,0,0,.13);
+
+    /* Radios tarjeta */
+    --radius-card: 1.125rem;
+    --radius-btn:  3.125rem;
+
+    /* Acento (descuentos) */
+    --color-acento: #16A34A;
+
+    /* Navbar */
+    --navbar-bg:   #1E293B;
+    --sombra-foco: 0 0 0 3px rgba(234,88,12,.2);
 
     /* Layout */
     --navbar-h:      4.25rem;
     --contenido-max: 1280px;
 
     /* Tipografía */
-    --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font:      'Outfit', system-ui, -apple-system, sans-serif;
+    --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
 }
 
 body {
-    font-family: var(--font);
+    font-family: var(--font-body);
     background: var(--color-fondo);
     color: var(--color-texto);
     line-height: 1.6;
@@ -50,6 +68,7 @@ body {
     font-size: 1rem;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
 }
 
 /* ── Etiqueta de producto (compartida: tarjeta + detalle) ──────── */
@@ -85,7 +104,7 @@ body {
     flex-direction: column;
     max-width: var(--contenido-max);
     margin: 0 auto;
-    padding: 0.5rem 0.5rem 0.5rem;
+    padding: 0 0.5rem 0.5rem;
     width: 100%;
 }
 

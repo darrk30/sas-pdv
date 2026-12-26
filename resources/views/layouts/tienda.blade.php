@@ -38,7 +38,7 @@
     <style>
         *,*::before,*::after{box-sizing:border-box}
         html{-webkit-text-size-adjust:100%}
-        body{margin:0;font-family:'Inter',system-ui,-apple-system,sans-serif;background:#f8f9fa;color:#1e293b;-webkit-font-smoothing:antialiased}
+        body{margin:0;font-family:'Nunito','Outfit',system-ui,-apple-system,sans-serif;background:#F8FAFC;color:#0F172A;-webkit-font-smoothing:antialiased}
         .pagina{min-height:80vh}
         [x-cloak]{display:none!important}
     </style>
@@ -46,18 +46,18 @@
     {{-- ── Fuentes: preload + carga no bloqueante ─────────────────────────── --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    {{-- font-display=optional: usa Inter si está en caché, sistema si no → sin flash --}}
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Nunito:wght@400;500;600&display=swap">
 
     {{-- ── CSS global (se necesita en todas las páginas) ─────────────────── --}}
     @livewireStyles
-    <link rel="stylesheet" href="{{ asset('tienda/css/base.css') }}?v=11">
-    <link rel="stylesheet" href="{{ asset('tienda/css/footer.css') }}?v=5">
-    <link rel="stylesheet" href="{{ asset('tienda/css/navbar.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('tienda/css/base.css') }}?v=28">
+    <link rel="stylesheet" href="{{ asset('tienda/css/footer.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('tienda/css/navbar.css') }}?v=19">
     <link rel="stylesheet" href="{{ asset('tienda/css/spinner.css') }}">
     <link rel="stylesheet" href="{{ asset('tienda/css/toast.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('tienda/css/carrito.css') }}?v=4">
-    <link rel="stylesheet" href="{{ asset('tienda/css/modal-variante.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('tienda/css/carrito.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('tienda/css/modal-variante.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('tienda/css/flayer.css') }}?v=2">
 
     {{-- ── CSS específico de cada página (via @push desde las vistas) ─────── --}}
     @stack('styles')
@@ -108,7 +108,7 @@
     @livewireScripts
 
     {{-- ── JS global: carrito store, fly-to-cart ──────────────────────────── --}}
-    <script src="{{ asset('tienda/js/app.js') }}?v=1" data-navigate-once></script>
+    <script src="{{ asset('tienda/js/app.js') }}?v=3" data-navigate-once></script>
     {{-- Modal de variantes (necesario en cualquier página con tarjetas de producto) --}}
     <script src="{{ asset('tienda/js/modal-variante.js') }}?v=5" data-navigate-once></script>
     {{-- Componentes Alpine cargados globalmente para que estén en el registry antes de wire:navigate --}}

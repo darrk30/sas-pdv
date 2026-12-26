@@ -5,6 +5,7 @@ document.addEventListener('alpine:init', () => {
         deseoCount: 0,
         empresaId: parseInt(document.querySelector('meta[name="empresa-id"]')?.content ?? 0),
         deseos: {},
+        deseoItems: [],
 
         _estaLogueado() {
             return document.querySelector('meta[name="cliente-logueado"]')?.content === '1';
@@ -27,6 +28,11 @@ document.addEventListener('alpine:init', () => {
             window.addEventListener('deseos-cargados', (e) => { this.deseos = { ...this.deseos, ...e.detail.deseos }; });
             window.addEventListener('lista-deseos-actualizada', (e) => { this.deseos[e.detail.productoId] = e.detail.enDeseos; });
             window.addEventListener('deseo-count-actualizado', (e) => { this.deseoCount = e.detail.count; });
+            window.addEventListener('deseos-items-cargados', (e) => { this.deseoItems = e.detail.items ?? []; });
+            window.addEventListener('deseo-item-agregado', (e) => {
+                const item = e.detail.item;
+                this.deseoItems = [item, ...this.deseoItems.filter(i => i.producto_id !== item.producto_id)].slice(0, 5);
+            });
         },
 
         _clave()      { return `carrito_${this.empresaId}`; },
@@ -94,34 +100,69 @@ document.addEventListener('livewire:navigated', () => {
 });
 
 // ── Animación fly-to-cart ─────────────────────────────────────────────────────
-window.flyAlCarrito = function(imgEl) {
-    const destino = document.getElementById('navbar-carrito');
-    if (!imgEl || !destino) return;
+(function() {
+    if (document.getElementById('fly-cart-styles')) return;
+    const s = document.createElement('style');
+    s.id = 'fly-cart-styles';
+    s.textContent = '@keyframes badgeBump{0%,100%{transform:scale(1)}40%{transform:scale(1.9)}70%{transform:scale(.8)}}';
+    document.head.appendChild(s);
+})();
 
-    const o = imgEl.getBoundingClientRect();
+window.flyAlCarrito = function(origen) {
+    const destino = document.getElementById('navbar-carrito');
+    if (!origen || !destino) return;
+
+    // Buscar la imagen real: si es img usarla, sino buscar img dentro de la tarjeta
+    let imgEl = origen;
+    if (imgEl.tagName !== 'IMG') {
+        const tarjeta = imgEl.closest('.tarjeta, .tarjeta-promo');
+        imgEl = tarjeta ? tarjeta.querySelector('.tarjeta__imagen img, .tarjeta-promo__imagen img') : null;
+    }
+
+    const o = imgEl ? imgEl.getBoundingClientRect() : origen.getBoundingClientRect();
     const d = destino.getBoundingClientRect();
 
-    const clon = document.createElement('img');
-    clon.src = imgEl.src;
-    Object.assign(clon.style, {
-        position: 'fixed', zIndex: '9999',
-        top: o.top + 'px', left: o.left + 'px',
-        width: o.width + 'px', height: o.height + 'px',
-        objectFit: 'cover', borderRadius: '8px',
+    const dot = document.createElement('div');
+    Object.assign(dot.style, {
+        position: 'fixed',
+        zIndex: '9999',
+        top:  (o.top  + o.height / 2 - 24) + 'px',
+        left: (o.left + o.width  / 2 - 24) + 'px',
+        width: '48px', height: '48px',
+        borderRadius: '12px',
         pointerEvents: 'none',
-        transition: 'all 0.6s cubic-bezier(.2,1,.2,1)',
-        opacity: '1',
+        overflow: 'hidden',
+        boxShadow: '0 6px 20px rgba(0,0,0,.22)',
+        border: '2px solid rgba(255,255,255,.6)',
+        background: '#E8E6E1',
+        transition: 'none',
     });
-    document.body.appendChild(clon);
+
+    if (imgEl && imgEl.src) {
+        const img = document.createElement('img');
+        img.src = imgEl.src;
+        Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'cover' });
+        dot.appendChild(img);
+    }
+    document.body.appendChild(dot);
+
+    const tx = (d.left + d.width  / 2) - (o.left + o.width  / 2);
+    const ty = (d.top  + d.height / 2) - (o.top  + o.height / 2);
 
     requestAnimationFrame(() => requestAnimationFrame(() => {
-        Object.assign(clon.style, {
-            top:  (d.top  + d.height / 2 - 10) + 'px',
-            left: (d.left + d.width  / 2 - 10) + 'px',
-            width: '20px', height: '20px',
-            borderRadius: '50%', opacity: '0',
-        });
+        dot.style.transition = 'transform .6s cubic-bezier(.4,0,.6,1), opacity .6s cubic-bezier(.4,0,.6,1), width .6s, height .6s, border-radius .6s';
+        dot.style.transform = `translate(${tx}px, ${ty}px) scale(.2)`;
+        dot.style.opacity = '0';
     }));
 
-    clon.addEventListener('transitionend', () => clon.remove(), { once: true });
+    setTimeout(() => {
+        dot.remove();
+        // Bump del badge del carrito
+        const badge = destino.querySelector('.navbar__badge');
+        if (badge) {
+            badge.style.animation = 'none';
+            void badge.offsetWidth;
+            badge.style.animation = 'badgeBump .4s cubic-bezier(.2,1,.3,1)';
+        }
+    }, 580);
 };

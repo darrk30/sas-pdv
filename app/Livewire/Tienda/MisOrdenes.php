@@ -36,7 +36,7 @@ class MisOrdenes extends Component
         $this->ordenDetalle = Orden::where('empresa_id', $this->empresaId)
             ->where('cliente_id', $clienteId)
             ->where('id', $id)
-            ->with(['detalles', 'metodoEnvio', 'metodoPago'])
+            ->with(['detalles', 'metodoEnvio', 'metodoPago', 'venta.serie'])
             ->first();
     }
 
@@ -51,7 +51,7 @@ class MisOrdenes extends Component
 
         $ordenes = Orden::where('empresa_id', $this->empresaId)
             ->where('cliente_id', $clienteId)
-            ->with(['metodoEnvio', 'metodoPago'])
+            ->with(['metodoEnvio', 'metodoPago', 'venta.serie'])
             ->withCount('detalles')
             ->orderByDesc('fecha_orden')
             ->paginate(10);
